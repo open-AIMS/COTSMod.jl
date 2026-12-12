@@ -8,7 +8,7 @@ using DataFrames: DataFrame
 using CSV
 using SparseArrays: SparseMatrixCSC, sparse
 using Statistics: mean
-using Random: MersenneTwister
+using Random: AbstractRNG, MersenneTwister
 using TOML
 
 using ADRIA: location_connectivity
