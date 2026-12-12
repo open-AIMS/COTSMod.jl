@@ -23,7 +23,7 @@ ADRIA.attach!(dom, COTSMod.adria_model())
 ```
 
 Without ADRIA loaded, `COTSMod.adria_model()` throws an `ArgumentError`. The adapter tests
-are in `test/adria` and run in their own CI job (Julia 1.11 or later).
+are in `test/adria` and run in their own CI job (Julia 1.12 and the latest release).
 
 The legacy three-stage transition remains the default. Experimental recurrence
 mechanisms are opt-in through `COTSParams`:

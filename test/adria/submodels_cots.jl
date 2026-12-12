@@ -3,10 +3,71 @@ using Test
 using ADRIA
 using ADRIAinterfaces
 
-@isdefined(MockSubmodels) || include(
-    joinpath(pkgdir(ADRIA), "..", "ADRIAinterfaces", "test", "MockSubmodels.jl")
-)
-using .MockSubmodels
+import ADRIAinterfaces:
+    phases, step!, record!, init_state, log_specs, prepare, load_inputs, submodel_name
+
+"""Implements nothing: everything comes from the no-op defaults."""
+struct NoOpMock <: ADRIAinterfaces.Submodel end
+
+"""State of `ShrinkMock`: the number of calls and the last time step seen."""
+mutable struct MockState
+    nsteps::Int
+    last_tstep::Int
+end
+
+"""
+Reduces all cover by the fraction `frac` at `AfterDisturbances`. A minimal local copy of
+`ShrinkMock` in ADRIAinterfaces/test/MockSubmodels.jl (that file is not installed with the
+package, so it cannot be included from CI).
+"""
+struct ShrinkMock <: ADRIAinterfaces.Submodel
+    frac::Float64
+end
+
+phases(::ShrinkMock) = (ADRIAinterfaces.AfterDisturbances(),)
+submodel_name(::ShrinkMock) = :shrink_mock
+load_inputs(::ShrinkMock, path::AbstractString) = (; path = String(path))
+prepare(::ShrinkMock, ctx::ADRIAinterfaces.SubmodelContext) = (; n_locs = ctx.n_locs)
+
+function log_specs(::ShrinkMock, ctx::ADRIAinterfaces.SubmodelContext)
+    return [
+        ADRIAinterfaces.LogSpec(:mock_cover, [:timesteps], [ctx.tf]; units = "m2"),
+        ADRIAinterfaces.LogSpec(:mock_calls, [:timesteps], [ctx.tf]),
+    ]
+end
+
+function init_state(
+    ::ShrinkMock,
+    ::ADRIAinterfaces.SubmodelContext,
+    ::NamedTuple,
+    ::Random.AbstractRNG,
+)::MockState
+    return MockState(0, 0)
+end
+
+function step!(
+    sm::ShrinkMock,
+    ::ADRIAinterfaces.AfterDisturbances,
+    state::MockState,
+    ::ADRIAinterfaces.SubmodelContext,
+    view::ADRIAinterfaces.CoralStepView,
+    tstep::Int,
+    year::Int,
+)::Nothing
+    c = ADRIAinterfaces.cover(view)
+    @inbounds for i in eachindex(c)
+        c[i] *= (1.0 - sm.frac)
+    end
+    state.nsteps += 1
+    state.last_tstep = tstep
+    return nothing
+end
+
+function record!(::ShrinkMock, bufs::NamedTuple, state::MockState, tstep::Int)::Nothing
+    bufs.mock_calls[tstep] = state.nsteps
+    bufs.mock_cover[tstep] = state.last_tstep
+    return nothing
+end
 @isdefined(with_temp_output_dir) || include(joinpath(@__DIR__, "output_sandbox.jl"))
 @isdefined(make_cots_test_package) ||
     include(joinpath(@__DIR__, "io", "cots_test_package.jl"))
@@ -32,7 +93,7 @@ using .MockSubmodels
         @test any(!=(0.0), res.submodel_logs.cots.pop)
 
         # The shared cache reaches the scenario's COTS state
-        ps = ADRIA.DataCube(Vector(on[1, :]); factors=names(on))
+        ps = ADRIA.DataCube(Vector(on[1, :]); factors = names(on))
         caches = ADRIA._prepare_submodels(dom_c)
         @test length(caches) == 1 && !isnothing(caches[1])
         cslots = ADRIA._init_submodels(dom_c, ps, names(on), caches, Random.Xoshiro(1))
@@ -42,8 +103,11 @@ using .MockSubmodels
         pc = copy(on)
         pc.cots_per_capita_consumption .= 1.0
         pcs = ADRIA._init_submodels(
-            dom_c, ADRIA.DataCube(Vector(pc[1, :]); factors=names(pc)), names(pc),
-            ADRIA._prepare_submodels(dom_c), Random.Xoshiro(1)
+            dom_c,
+            ADRIA.DataCube(Vector(pc[1, :]); factors = names(pc)),
+            names(pc),
+            ADRIA._prepare_submodels(dom_c),
+            Random.Xoshiro(1),
         )
         @test pcs[1].state.habitable_fraction == Float64.(ADRIA.location_k(dom_c))
     end
@@ -90,7 +154,8 @@ using .MockSubmodels
         # Null fields of a model that is not a package reload as `nothing`
         mock = prov["models"][1]
         @test mock["name"] == "NoOpMock"
-        @test isnothing(mock["version"]) && isnothing(mock["revision"]) &&
-            isnothing(mock["tree_hash"])
+        @test isnothing(mock["version"]) &&
+              isnothing(mock["revision"]) &&
+              isnothing(mock["tree_hash"])
     end
 end

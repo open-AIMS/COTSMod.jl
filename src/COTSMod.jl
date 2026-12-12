@@ -279,7 +279,7 @@ Defined by the `COTSModADRIAExt` extension, which loads with ADRIA.jl (version 0
 """
 function adria_model end
 
-adria_model(args...; kwargs...) = throw(
+adria_model(args...; kwargs...)::Union{} = throw(
     ArgumentError(
         "COTSMod.adria_model needs ADRIA.jl (0.21 or later): run `using ADRIA` before calling it"
     )
