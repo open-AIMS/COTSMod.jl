@@ -5,6 +5,26 @@ Population states and the Allee threshold are densities in COTS per hectare.
 Recruitment and immigration channels are annual density fluxes in COTS per
 hectare per year.
 
+## Using COTSMod with ADRIA
+
+The ADRIA adapter is a package extension (`COTSModADRIAExt`) that loads when ADRIA
+(0.21 or later) is loaded alongside COTSMod; COTSMod itself does not depend on ADRIA.
+ADRIA and ADRIAinterfaces are not both registered yet, so add them by URL:
+
+```julia
+using Pkg
+Pkg.add("ADRIA")
+Pkg.add(url="https://github.com/open-AIMS/ADRIA.jl", subdir="ADRIAinterfaces")
+Pkg.add(url="https://github.com/open-AIMS/COTSMod.jl")
+
+using ADRIA, COTSMod
+dom = ADRIA.load_domain("path/to/domain", "45")
+ADRIA.attach!(dom, COTSMod.adria_model())
+```
+
+Without ADRIA loaded, `COTSMod.adria_model()` throws an `ArgumentError`. The adapter tests
+are in `test/adria` and run in their own CI job (Julia 1.11 or later).
+
 The legacy three-stage transition remains the default. Experimental recurrence
 mechanisms are opt-in through `COTSParams`:
 
