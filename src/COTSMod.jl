@@ -271,6 +271,20 @@ function reset_adult_ages!(model::COTSHuman)::Nothing
     return nothing
 end
 
+"""
+    adria_model()
+
+The COTS model as an ADRIA.jl submodel, for `ADRIA.attach!(domain, COTSMod.adria_model())`.
+Defined by the `COTSModADRIAExt` extension, which loads with ADRIA.jl (version 0.21 or later).
+"""
+function adria_model end
+
+adria_model(args...; kwargs...) = throw(
+    ArgumentError(
+        "COTSMod.adria_model needs ADRIA.jl (0.21 or later): run `using ADRIA` before calling it"
+    )
+)
+
 const COTSState = Vector{COTSHuman}
 
 function _uses_separated_recruitment(cots_models::COTSState)::Bool
