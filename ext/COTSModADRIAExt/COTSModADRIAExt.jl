@@ -7,7 +7,6 @@ module COTSModADRIAExt
 using DataFrames: DataFrame
 using CSV
 using SparseArrays: SparseMatrixCSC, sparse
-using Statistics: mean
 using Random: AbstractRNG, MersenneTwister
 using TOML
 

@@ -375,7 +375,8 @@ function outbreak_supply_by_location(
     year_idx = findfirst(==(calendar_year), forcing.outbreak_years)
     isnothing(year_idx) && return zeros(Float64, length(forcing.site_to_reef))
     coefficients = if forcing_idx == 0
-        vec(mean(@view(forcing.outbreak_supply[:, year_idx, :]); dims=2))
+        annual = @view(forcing.outbreak_supply[:, year_idx, :])
+        vec(sum(annual; dims=2) ./ size(annual, 2))
     else
         forcing.outbreak_supply[:, year_idx, forcing_idx]
     end
