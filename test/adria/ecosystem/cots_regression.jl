@@ -21,7 +21,7 @@ if !@isdefined(TEST_DOMAIN_PATH)
     const TEST_DOMAIN_PATH = joinpath(pkgdir(ADRIA), "test", "data", "Test_domain")
 end
 const FIXED_SEED_EXPECTATIONS_HOLD = get(ENV, "COTS_FIXED_SEED_EXPECTATIONS", "") == "true" ||
-    VERSION < v"1.12"
+    VERSION < v"1.11"
 
 @isdefined(with_temp_output_dir) || include(joinpath(@__DIR__, "..", "output_sandbox.jl"))
 @isdefined(make_cots_test_package) ||

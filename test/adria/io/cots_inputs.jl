@@ -27,7 +27,7 @@ using CSV, DataFrames
         @test f.reef_connectivity[2] == [0.1 0.2; 0.2 0.1]
         @test f.outbreak_years == [2026, 2027]
         @test size(f.outbreak_supply) == (2, 2, 2)
-        @test f.outbreak_supply[2, 1, 2] ≈ 4e-4  # reef B, 2026, hydrodynamic year 2002
+        @test isapprox(f.outbreak_supply[2, 1, 2], 4e-4)  # reef B, 2026, hydrodynamic year 2002
 
         @test inputs.initial_state[3, :] == [3.0, 0.5, 2.0]
         @test size(inputs.larval_survival) == (75, 10)
@@ -78,9 +78,12 @@ using CSV, DataFrames
     @testset "outside outbreak supply" begin
         f = inputs.reef_forcing
         supply = Ext.outbreak_supply_by_location(f, 2, 2026, 1000.0)
-        @test supply ≈ [fill(0.2, 5); fill(0.4, 5)]
-        @test Ext.outbreak_supply_by_location(f, 0, 2026, 1000.0) ≈
-            [fill(0.15, 5); fill(0.3, 5)]  # mean over the annual matrices
+        @test isapprox(supply, [fill(0.2, 5); fill(0.4, 5)])
+        # mean over the annual matrices
+        @test isapprox(
+            Ext.outbreak_supply_by_location(f, 0, 2026, 1000.0),
+            [fill(0.15, 5); fill(0.3, 5)]
+        )
         @test all(iszero, Ext.outbreak_supply_by_location(f, 1, 2030, 1000.0))
     end
 
