@@ -45,7 +45,7 @@ end
 """
     check_cots_settings(inputs::CotsInputs, separated::Bool, conn_mode::Integer, outbreak_production::Real)
 
-Throw an `ErrorException` when a scenario asks for something the domain's
+Throw an `ArgumentError` when a scenario asks for something the domain's
 `inputs` cannot supply.
 """
 function check_cots_settings(
@@ -53,14 +53,16 @@ function check_cots_settings(
 )::Nothing
     forcing = inputs.reef_forcing
     (separated || conn_mode != 0) && isnothing(forcing) &&
-        error(
+        throw(ArgumentError(
             "Separated recruitment and annual larval connectivity need annual reef " *
             "connectivity in the data package (cots_connectivity/annual_forcing/)"
-        )
+        ))
     outbreak_production > 0.0 && !separated &&
-        error("External outbreak supply needs separated recruitment")
+        throw(ArgumentError("External outbreak supply needs separated recruitment"))
     outbreak_production > 0.0 && isempty(forcing.outbreak_years) &&
-        error("External outbreak supply needs an outbreak boundary in the data package")
+        throw(
+            ArgumentError("External outbreak supply needs an outbreak boundary in the data package")
+        )
     return nothing
 end
 
@@ -109,8 +111,8 @@ function ADRIAinterfaces.validate(::CotsSubmodel, inputs::CotsInputs, scens)::No
                 row.cots_external_outbreak_production
             )
         catch err
-            err isa ErrorException || rethrow()
-            error("Scenario $i: $(err.msg)")
+            err isa ArgumentError || rethrow()
+            throw(ArgumentError("Scenario $i: $(err.msg)"))
         end
     end
     return nothing
@@ -157,9 +159,9 @@ function ADRIAinterfaces.init_state(
     rng::AbstractRNG
 )::CotsState
     isnothing(ctx.cache) &&
-        error(
+        throw(ArgumentError(
             "COTS cache not prepared: `_prepare_submodels` was not called for the domain"
-        )
+        ))
     inputs = ctx.inputs
     separated::Bool = params.cots_separated_recruitment == 1
     conn_mode = round(Int64, params.cots_larval_conn_mode)

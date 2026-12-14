@@ -89,7 +89,9 @@ function load_cots_inputs(
     conn = if isdir(conn_dir) && any(endswith(".csv"), readdir(conn_dir))
         loaded = location_connectivity(conn_dir, loc_ids)
         isempty(loaded.truncated) ||
-            error("COTS connectivity lacks domain locations: $(loaded.truncated)")
+            throw(
+                ArgumentError("COTS connectivity lacks domain locations: $(loaded.truncated)")
+            )
         Matrix{Float64}(loaded.conn.data)
     else
         nothing
@@ -126,7 +128,7 @@ function _cots_site_rows(
 )::Vector{Int}
     lookup = Dict(string(id) => row for (row, id) in enumerate(ids))
     rows = [get(lookup, id, 0) for id in loc_ids]
-    any(iszero, rows) && error("$what does not cover every domain location")
+    any(iszero, rows) && throw(ArgumentError("$what does not cover every domain location"))
     return rows
 end
 
@@ -152,14 +154,17 @@ function load_cots_reef_forcing(
         matrix_df = CSV.read(joinpath(forcing_dir, fn), DataFrame)
         order = string.(matrix_df[!, 1])
         isempty(reef_order) && (reef_order = order)
-        order == reef_order || error("Annual COTS reef matrices use different reef orders")
+        order == reef_order ||
+            throw(ArgumentError("Annual COTS reef matrices use different reef orders"))
         push!(reef_connectivity, Matrix{Float64}(matrix_df[:, 2:end]))
     end
     length(reef_connectivity) == length(years) ||
-        error("Expected one COTS reef matrix per year in provenance.toml")
+        throw(
+            DimensionMismatch("Expected one COTS reef matrix per year in provenance.toml")
+        )
     n_reefs = length(reef_order)
     all(size(m) == (n_reefs, n_reefs) for m in reef_connectivity) ||
-        error("Annual COTS reef matrices have invalid dimensions")
+        throw(DimensionMismatch("Annual COTS reef matrices have invalid dimensions"))
 
     reef_habitable_area_ha = [
         only(
@@ -168,7 +173,7 @@ function load_cots_reef_forcing(
         for reef in 1:n_reefs
     ]
     all(isfinite, reef_habitable_area_ha) && all(reef_habitable_area_ha .> 0.0) ||
-        error("COTS reef habitable areas must be positive and finite")
+        throw(ArgumentError("COTS reef habitable areas must be positive and finite"))
 
     outbreak_years = Int[]
     outbreak_supply = zeros(Float64, n_reefs, 0, length(years))
@@ -177,7 +182,9 @@ function load_cots_reef_forcing(
             joinpath(forcing_dir, metadata["external_outbreak_boundary"]), DataFrame
         )
         sort(unique(Int.(boundary.hydrodynamic_year))) == sort(years) ||
-            error("Outbreak boundary hydrodynamic years do not match the reef matrices")
+            throw(
+                ArgumentError("Outbreak boundary hydrodynamic years do not match the reef matrices")
+            )
         outbreak_years = sort(unique(Int.(boundary.calendar_year)))
         reef_idx = Dict(id => i for (i, id) in enumerate(reef_order))
         year_idx = Dict(y => i for (i, y) in enumerate(outbreak_years))
@@ -185,12 +192,16 @@ function load_cots_reef_forcing(
         outbreak_supply = fill(NaN, n_reefs, length(outbreak_years), length(years))
         for row in eachrow(boundary)
             r = get(reef_idx, string(row.reef_id), 0)
-            r > 0 || error("Outbreak boundary contains an unknown reef: $(row.reef_id)")
+            r > 0 ||
+                throw(
+                    ArgumentError("Outbreak boundary contains an unknown reef: $(row.reef_id)")
+                )
             outbreak_supply[r, year_idx[Int(row.calendar_year)], hydro_idx[Int(row.hydrodynamic_year)]] = Float64(
                 row.probability_area_connectivity
             )
         end
-        all(isfinite, outbreak_supply) || error("Outbreak boundary is incomplete")
+        all(isfinite, outbreak_supply) ||
+            throw(ArgumentError("Outbreak boundary is incomplete"))
     end
 
     return CotsReefForcing(
@@ -209,12 +220,12 @@ function load_cots_initial_state(path::String, loc_ids::Vector{String})::Matrix{
     table = CSV.read(path, DataFrame; types=Dict(:site_id => String))
     columns = ["juvenile_ha", "subadult_ha", "adult_ha"]
     all(in(names(table)), ["site_id"; columns]) ||
-        error("$path needs columns site_id, $(join(columns, ", "))")
-    allunique(table.site_id) || error("Duplicate locations in $path")
+        throw(ArgumentError("$path needs columns site_id, $(join(columns, ", "))"))
+    allunique(table.site_id) || throw(ArgumentError("Duplicate locations in $path"))
     rows = _cots_site_rows(table.site_id, loc_ids, path)
     state = Matrix{Float64}(table[rows, columns])
     all(isfinite, state) && all(>=(0.0), state) ||
-        error("COTS starting densities must be finite and non-negative")
+        throw(ArgumentError("COTS starting densities must be finite and non-negative"))
     return state
 end
 
@@ -229,17 +240,21 @@ function load_cots_larval_survival(
 )::Matrix{Float64}
     table = CSV.read(path, DataFrame; types=Dict(:site_id => String))
     all(in(names(table)), ["site_id", "year", "multiplier"]) ||
-        error("$path needs columns site_id, year, multiplier")
+        throw(ArgumentError("$path needs columns site_id, year, multiplier"))
     sites = Dict(id => loc for (loc, id) in enumerate(loc_ids))
     steps = Dict(year => t for (t, year) in enumerate(timeframe))
     multipliers = ones(Float64, length(timeframe), length(loc_ids))
     for row in eachrow(table)
         loc = get(sites, row.site_id, 0)
         loc > 0 ||
-            error("COTS larval-survival location $(row.site_id) is not in the domain")
+            throw(
+                ArgumentError("COTS larval-survival location $(row.site_id) is not in the domain")
+            )
         value = Float64(row.multiplier)
         isfinite(value) && value >= 0.0 ||
-            error("COTS larval-survival multipliers must be finite and non-negative")
+            throw(
+                ArgumentError("COTS larval-survival multipliers must be finite and non-negative")
+            )
         t = get(steps, Int(row.year), 0)
         t > 0 && (multipliers[t, loc] = value)
     end
@@ -257,13 +272,14 @@ function load_cots_settlement_modifier(
 )::Vector{Float64}
     table = CSV.read(path, DataFrame; types=Dict(:site_id => String))
     all(in(names(table)), ["site_id", "multiplier"]) ||
-        error("$path needs columns site_id, multiplier")
-    allunique(table.site_id) || error("Duplicate locations in $path")
+        throw(ArgumentError("$path needs columns site_id, multiplier"))
+    allunique(table.site_id) || throw(ArgumentError("Duplicate locations in $path"))
     unknown = setdiff(table.site_id, loc_ids)
-    isempty(unknown) || error("$path has locations not in the domain: $(unknown)")
+    isempty(unknown) ||
+        throw(ArgumentError("$path has locations not in the domain: $(unknown)"))
     rows = _cots_site_rows(table.site_id, loc_ids, path)
     multipliers = Float64.(table.multiplier[rows])
     all(m -> isfinite(m) && 0.0 <= m <= 1.0, multipliers) ||
-        error("COTS settlement modifiers must be finite and in [0, 1]")
+        throw(ArgumentError("COTS settlement modifiers must be finite and in [0, 1]"))
     return multipliers
 end

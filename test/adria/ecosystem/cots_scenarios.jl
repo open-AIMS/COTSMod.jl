@@ -137,10 +137,10 @@ end
         catch e
             e
         end
-        @test err isa ErrorException
+        @test err isa ArgumentError
         @test occursin("Scenario 2", err.msg)
         @test occursin("annual reef connectivity", err.msg)
-        @test_throws ErrorException ADRIA.run_scenarios(dom_on, bad, "45")
+        @test_throws ArgumentError ADRIA.run_scenarios(dom_on, bad, "45")
 
         # Outside outbreak supply needs separated recruitment
         bad.cots_separated_recruitment[2] = 0

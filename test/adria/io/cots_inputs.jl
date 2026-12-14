@@ -40,27 +40,27 @@ using CSV, DataFrames
     @testset "invalid inputs are rejected" begin
         dir = mktempdir()
         bad(fn, df) = (CSV.write(joinpath(dir, fn), df); joinpath(dir, fn))
-        @test_throws ErrorException Ext.load_cots_initial_state(
+        @test_throws ArgumentError Ext.load_cots_initial_state(
             bad(
                 "init.csv",
                 DataFrame(site_id=ids[1:9], juvenile_ha=1.0, subadult_ha=1.0,
                     adult_ha=1.0)
             ), ids
         )
-        @test_throws ErrorException Ext.load_cots_initial_state(
+        @test_throws ArgumentError Ext.load_cots_initial_state(
             bad(
                 "init.csv",
                 DataFrame(site_id=ids, juvenile_ha=-1.0, subadult_ha=1.0,
                     adult_ha=1.0)
             ), ids
         )
-        @test_throws ErrorException Ext.load_cots_settlement_modifier(
+        @test_throws ArgumentError Ext.load_cots_settlement_modifier(
             bad("settle.csv", DataFrame(site_id=[ids; "elsewhere"], multiplier=0.5)), ids
         )
-        @test_throws ErrorException Ext.load_cots_settlement_modifier(
+        @test_throws ArgumentError Ext.load_cots_settlement_modifier(
             bad("settle.csv", DataFrame(site_id=ids, multiplier=1.5)), ids
         )
-        @test_throws ErrorException Ext.load_cots_larval_survival(
+        @test_throws ArgumentError Ext.load_cots_larval_survival(
             bad("surv.csv", DataFrame(site_id=["elsewhere"], year=2026, multiplier=0.5)),
             ids, timeframe
         )
