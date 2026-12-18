@@ -7,16 +7,33 @@ version = "0.1.0"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
+TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
+
+[weakdeps]
+ADRIA = "7dc409a7-fbe5-4c9d-b3e2-b0c19a6ba600"
+ADRIAinterfaces = "614a4c2d-c4df-40cc-95b9-f7070135fec7"
+CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
+DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+
+[extensions]
+COTSModADRIAExt = ["ADRIA", "ADRIAinterfaces", "CSV", "DataFrames"]
 
 [extras]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test"]
+test = ["Aqua", "Test"]
 
 [compat]
+Aqua = "0.8"
+ADRIA = "0.21"
+ADRIAinterfaces = "0.2"
+CSV = "0.10"
+DataFrames = "1"
 Random = "1"
 SparseArrays = "1"
 StaticArrays = "1"
+TOML = "1"
 Test = "1"
 julia = "1.10"

@@ -4,6 +4,8 @@ using SparseArrays
 using StaticArrays
 using COTSMod
 
+include("aqua.jl")
+
 const MVector = StaticArrays.MVector
 
 test_cots_params() = COTSParams(

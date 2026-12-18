@@ -1,0 +1,13 @@
+[deps]
+ADRIA = "7dc409a7-fbe5-4c9d-b3e2-b0c19a6ba600"
+ADRIAinterfaces = "614a4c2d-c4df-40cc-95b9-f7070135fec7"
+COTSMod = "83d48a2b-3f7b-4d52-9f7e-4f2d9b0b8f91"
+CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
+DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[sources]
+ADRIA = {url = "https://github.com/open-AIMS/ADRIA.jl", subdir = "ADRIA", rev = "main"}
+ADRIAinterfaces = {url = "https://github.com/open-AIMS/ADRIA.jl", subdir = "ADRIAinterfaces", rev = "main"}
+COTSMod = {path = "../.."}
