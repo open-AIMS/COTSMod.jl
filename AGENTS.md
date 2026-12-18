@@ -3,8 +3,9 @@
 - Preserve existing defaults. New ecological mechanisms remain opt-in until they
   pass ADRIA's calibration and validation promotion gates.
 - Treat population states and thresholds as COTS per hectare and recruitment
-  flows as COTS per hectare per year. Keep CPUE transformations outside this
-  package. Never label pre-dispersal recruit production as adult density.
+  flows as COTS per hectare per year. Keep observation transformations (manta-tow
+  COTS/tow to density) outside this package. Never label pre-dispersal recruit
+  production as adult density.
 - For every transition change, document the ecological hypothesis, equation,
   units, parameter bounds, control treatment, and rollback switch.
 - Add deterministic unit tests for state transitions, dispersal mass accounting,
