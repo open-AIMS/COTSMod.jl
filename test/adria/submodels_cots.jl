@@ -96,7 +96,7 @@ end
         ps = ADRIA.DataCube(Vector(on[1, :]); factors = names(on))
         caches = ADRIA._prepare_submodels(dom_c)
         @test length(caches) == 1 && !isnothing(caches[1])
-        cslots = ADRIA._init_submodels(dom_c, ps, names(on), caches, Random.Xoshiro(1))
+        cslots = ADRIA._init_submodels(dom_c, ps, names(on), caches, UInt64(1))
         @test length(cslots) == 1 && cslots[1].state.conn === caches[1]
 
         # The habitable fraction from the context reaches the COTS state
@@ -107,7 +107,7 @@ end
             ADRIA.DataCube(Vector(pc[1, :]); factors = names(pc)),
             names(pc),
             ADRIA._prepare_submodels(dom_c),
-            Random.Xoshiro(1),
+            UInt64(1),
         )
         @test pcs[1].state.habitable_fraction == Float64.(ADRIA.location_k(dom_c))
     end

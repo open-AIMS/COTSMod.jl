@@ -7,7 +7,7 @@ module COTSModADRIAExt
 using DataFrames: DataFrame
 using CSV
 using SparseArrays: SparseMatrixCSC, sparse
-using Random: AbstractRNG, MersenneTwister
+using Random: AbstractRNG
 using TOML
 
 using ADRIA: location_connectivity
