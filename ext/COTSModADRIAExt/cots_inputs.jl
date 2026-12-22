@@ -90,7 +90,9 @@ function load_cots_inputs(
         loaded = location_connectivity(conn_dir, loc_ids)
         isempty(loaded.truncated) ||
             throw(
-                ArgumentError("COTS connectivity lacks domain locations: $(loaded.truncated)")
+                ArgumentError(
+                    "COTS connectivity lacks domain locations: $(loaded.truncated)"
+                )
             )
         Matrix{Float64}(loaded.conn.data)
     else
@@ -183,7 +185,9 @@ function load_cots_reef_forcing(
         )
         sort(unique(Int.(boundary.hydrodynamic_year))) == sort(years) ||
             throw(
-                ArgumentError("Outbreak boundary hydrodynamic years do not match the reef matrices")
+                ArgumentError(
+                    "Outbreak boundary hydrodynamic years do not match the reef matrices"
+                )
             )
         outbreak_years = sort(unique(Int.(boundary.calendar_year)))
         reef_idx = Dict(id => i for (i, id) in enumerate(reef_order))
@@ -194,7 +198,9 @@ function load_cots_reef_forcing(
             r = get(reef_idx, string(row.reef_id), 0)
             r > 0 ||
                 throw(
-                    ArgumentError("Outbreak boundary contains an unknown reef: $(row.reef_id)")
+                    ArgumentError(
+                        "Outbreak boundary contains an unknown reef: $(row.reef_id)"
+                    )
                 )
             outbreak_supply[r, year_idx[Int(row.calendar_year)], hydro_idx[Int(row.hydrodynamic_year)]] = Float64(
                 row.probability_area_connectivity
@@ -248,12 +254,16 @@ function load_cots_larval_survival(
         loc = get(sites, row.site_id, 0)
         loc > 0 ||
             throw(
-                ArgumentError("COTS larval-survival location $(row.site_id) is not in the domain")
+                ArgumentError(
+                    "COTS larval-survival location $(row.site_id) is not in the domain"
+                )
             )
         value = Float64(row.multiplier)
         isfinite(value) && value >= 0.0 ||
             throw(
-                ArgumentError("COTS larval-survival multipliers must be finite and non-negative")
+                ArgumentError(
+                    "COTS larval-survival multipliers must be finite and non-negative"
+                )
             )
         t = get(steps, Int(row.year), 0)
         t > 0 && (multipliers[t, loc] = value)

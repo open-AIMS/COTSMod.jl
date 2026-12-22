@@ -14,7 +14,7 @@ using ADRIA: location_connectivity
 using ADRIAinterfaces
 using ADRIAinterfaces: ParamSpec
 
-import COTSMod
+using COTSMod: COTSMod
 
 include("cots_factors.jl")
 include("cots_inputs.jl")

@@ -9,27 +9,27 @@ include("aqua.jl")
 const MVector = StaticArrays.MVector
 
 test_cots_params() = COTSParams(
-    a = 1.5,
-    b = 0.5,
-    IMM = 0.002,
-    p_tilde = 0.97,
-    C_max = 0.8,
-    m1 = 0.4,
-    m2 = 0.2,
-    m3 = 0.1,
-    a_F = 0.6,
-    a_S = 0.15,
-    h = 0.0,
-    eta_F = 1.0,
-    eta_S = 1.0,
-    eta_starve = 2.0,
-    eta_imm = 2.0,
-    imm_threshold = 0.35,
-    fecundity_gate = false,
-    a_ricker = 6.0,
-    b_ricker = 0.1,
-    tau_condition = 5.0,
-    allee_threshold = 1.0
+    a=1.5,
+    b=0.5,
+    IMM=0.002,
+    p_tilde=0.97,
+    C_max=0.8,
+    m1=0.4,
+    m2=0.2,
+    m3=0.1,
+    a_F=0.6,
+    a_S=0.15,
+    h=0.0,
+    eta_F=1.0,
+    eta_S=1.0,
+    eta_starve=2.0,
+    eta_imm=2.0,
+    imm_threshold=0.35,
+    fecundity_gate=false,
+    a_ricker=6.0,
+    b_ricker=0.1,
+    tau_condition=5.0,
+    allee_threshold=1.0
 )
 
 @testset "COTSMod" begin
@@ -63,17 +63,29 @@ test_cots_params() = COTSParams(
 
     @testset "opt-in size weighting conserves adults and uses the supported Allee density" begin
         initial = MVector{3,Float64}(0.0, 0.0, 3.0)
-        control = COTSHuman(copy(initial), 1.0, COTSParams(
-            IMM=0.0, separated_recruitment=true, larval_fecundity=8.0,
-            allee_threshold=3.0))
-        off = COTSHuman(copy(initial), 1.0, COTSParams(
-            IMM=0.0, separated_recruitment=true, larval_fecundity=8.0,
-            allee_threshold=3.0, size_weighted_fecundity=false,
-            size_initial_large_fraction=0.0))
-        weighted = COTSHuman(copy(initial), 1.0, COTSParams(
-            IMM=0.0, separated_recruitment=true, larval_fecundity=8.0,
-            allee_threshold=3.0, size_weighted_fecundity=true,
-            size_initial_large_fraction=0.5, size_growth_max=0.5))
+        control = COTSHuman(
+            copy(initial),
+            1.0,
+            COTSParams(
+                IMM=0.0, separated_recruitment=true, larval_fecundity=8.0,
+                allee_threshold=3.0)
+        )
+        off = COTSHuman(
+            copy(initial),
+            1.0,
+            COTSParams(
+                IMM=0.0, separated_recruitment=true, larval_fecundity=8.0,
+                allee_threshold=3.0, size_weighted_fecundity=false,
+                size_initial_large_fraction=0.0)
+        )
+        weighted = COTSHuman(
+            copy(initial),
+            1.0,
+            COTSParams(
+                IMM=0.0, separated_recruitment=true, larval_fecundity=8.0,
+                allee_threshold=3.0, size_weighted_fecundity=true,
+                size_initial_large_fraction=0.5, size_growth_max=0.5)
+        )
         for model in (control, off, weighted)
             cots_timestep!(model, 0.4, 0.1)
         end
@@ -84,34 +96,48 @@ test_cots_params() = COTSParams(
         @test weighted.last_effective_breeders ≈ 1.5 * (1 + exp(-1.15))
         @test weighted.last_local_fecundity ≈
             8.0 * weighted.body_condition^2 * weighted.last_effective_breeders *
-            exp(-0.3) * 0.5
+              exp(-0.3) * 0.5
         @test weighted.last_local_fecundity < control.last_local_fecundity
         @test weighted.last_small_adult_growth ≈ 0.5 * 1.5 * (1 - weighted.params.m3)
-        @test weighted.large_adults ≈ 1.5 * (1 - weighted.params.m3) +
-            weighted.last_small_adult_growth
+        @test weighted.large_adults ≈
+            1.5 * (1 - weighted.params.m3) +
+              weighted.last_small_adult_growth
         @test weighted.N[3] - weighted.large_adults >= 0.0
 
-        fed = COTSHuman(copy(initial), 1.0, COTSParams(
-            size_weighted_fecundity=true, size_growth_food_mediated=true,
-            size_initial_large_fraction=0.5, size_growth_max=0.5, IMM=0.0))
+        fed = COTSHuman(
+            copy(initial),
+            1.0,
+            COTSParams(
+                size_weighted_fecundity=true, size_growth_food_mediated=true,
+                size_initial_large_fraction=0.5, size_growth_max=0.5, IMM=0.0)
+        )
         poor = COTSHuman(copy(initial), 1.0, fed.params)
         cots_timestep!(fed, 0.4, 0.1)
         cots_timestep!(poor, 0.01, 0.0)
         @test poor.last_small_adult_growth < fed.last_small_adult_growth
         @test poor.large_adults <= poor.N[3]
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 1.0,
-            COTSParams(size_weighted_fecundity=true, size_growth_max=1.1)), 0.4, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 1.0,
+                COTSParams(size_weighted_fecundity=true, size_growth_max=1.1)), 0.4, 0.1)
     end
 
     @testset "opt-in low-cover mortality preserves legacy control" begin
         initial = MVector{3,Float64}(0.0, 1.0, 1.0)
         legacy = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0))
-        off = COTSHuman(copy(initial), 0.8, COTSParams(
-            IMM=0.0, low_cover_mortality=false,
-            low_cover_threshold=0.10, low_cover_strength=1.0))
-        treated = COTSHuman(copy(initial), 0.8, COTSParams(
-            IMM=0.0, low_cover_mortality=true,
-            low_cover_threshold=0.10, low_cover_strength=0.5))
+        off = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(
+                IMM=0.0, low_cover_mortality=false,
+                low_cover_threshold=0.10, low_cover_strength=1.0)
+        )
+        treated = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(
+                IMM=0.0, low_cover_mortality=true,
+                low_cover_threshold=0.10, low_cover_strength=0.5)
+        )
         cots_timestep!(legacy, 0.04, 0.02)
         cots_timestep!(off, 0.04, 0.02)
         cots_timestep!(treated, 0.04, 0.02)
@@ -122,33 +148,53 @@ test_cots_params() = COTSParams(
         @test treated.N[1] == legacy.N[1]
         @test all(treated.N .>= 0.0)
 
-        fed = COTSHuman(copy(initial), 0.8, COTSParams(
-            IMM=0.0, low_cover_mortality=true,
-            low_cover_threshold=0.10, low_cover_strength=1.0))
+        fed = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(
+                IMM=0.0, low_cover_mortality=true,
+                low_cover_threshold=0.10, low_cover_strength=1.0)
+        )
         fed_control = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0))
         cots_timestep!(fed, 0.20, 0.10)
         cots_timestep!(fed_control, 0.20, 0.10)
         @test fed.N == fed_control.N
 
-        zero_food = COTSHuman(copy(initial), 0.8, COTSParams(
-            IMM=0.0, low_cover_mortality=true,
-            low_cover_threshold=0.10, low_cover_strength=1.0))
+        zero_food = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(
+                IMM=0.0, low_cover_mortality=true,
+                low_cover_threshold=0.10, low_cover_strength=1.0)
+        )
         cots_timestep!(zero_food, 0.0, 0.0)
         @test zero_food.N[3] == 0.0
         @test zero_food.last_maturation == 0.0
 
-        invalid = COTSHuman(copy(initial), 0.8, COTSParams(
-            low_cover_mortality=true, low_cover_threshold=0.0))
+        invalid = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(
+                low_cover_mortality=true, low_cover_threshold=0.0)
+        )
         @test_throws ArgumentError cots_timestep!(invalid, 0.04, 0.02)
     end
 
     @testset "lagged adult hazard is opt-in, delayed, and mass-accounted" begin
         initial = MVector{3,Float64}(0.2, 1.0, 3.0)
         legacy = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0))
-        off = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0,
-            lagged_adult_hazard=false, hazard_max=1.5))
-        zero = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0,
-            lagged_adult_hazard=true, hazard_max=0.0))
+        off = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(IMM=0.0,
+                lagged_adult_hazard=false, hazard_max=1.5)
+        )
+        zero = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(IMM=0.0,
+                lagged_adult_hazard=true, hazard_max=0.0)
+        )
         @test zero.burden_ha == 0.0
         for _ in 1:3
             cots_timestep!(legacy, 0.2, 0.1)
@@ -169,9 +215,13 @@ test_cots_params() = COTSParams(
             hazard_rho=0.5, hazard_coral_threshold=0.15,
             hazard_coral_width=0.03)
         density = COTSHuman(copy(initial), 0.8, p)
-        fed = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0,
-            p_tilde=0.0, lagged_adult_hazard=true, hazard_food_coupled=true,
-            hazard_max=1.5))
+        fed = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(IMM=0.0,
+                p_tilde=0.0, lagged_adult_hazard=true, hazard_food_coupled=true,
+                hazard_max=1.5)
+        )
         poor = COTSHuman(copy(initial), 0.8, fed.params)
         for model in (density, fed, poor)
             model.burden_ha = 2.0
@@ -184,8 +234,9 @@ test_cots_params() = COTSParams(
         @test density.last_burden_ha == 2.0
         @test density.last_hazard ≈ expected_hazard
         @test density.last_hazard_deaths_ha ≈ expected_deaths
-        @test density.N[3] ≈ density.last_maturation +
-            initial[3] * (1.0 - p.m3) - expected_deaths
+        @test density.N[3] ≈
+            density.last_maturation +
+              initial[3] * (1.0 - p.m3) - expected_deaths
         @test density.burden_ha ≈ 0.5 * 2.0 + 0.5 * initial[3]
         @test 0.0 < fed.last_hazard < poor.last_hazard < density.last_hazard
         @test poor.last_hazard_deaths_ha > fed.last_hazard_deaths_ha
@@ -197,19 +248,25 @@ test_cots_params() = COTSParams(
         cots_timestep!(below, 0.1, 0.0)
         @test below.last_hazard == 0.0
         @test below.last_hazard_deaths_ha == 0.0
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(lagged_adult_hazard=true, hazard_width_ha=0.0)), 0.1, 0.0)
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(lagged_adult_hazard=true, hazard_max=-1.0)), 0.1, 0.0)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(lagged_adult_hazard=true, hazard_width_ha=0.0)), 0.1, 0.0)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(lagged_adult_hazard=true, hazard_max=-1.0)), 0.1, 0.0)
     end
 
     @testset "structural switches are off by default and replay legacy exactly" begin
         initial = MVector{3,Float64}(0.4, 1.2, 2.5)
         legacy = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.01))
-        off = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.01,
-            starvation_preferred_threshold=0.2, starvation_memory_years=3.0,
-            senescence_age=4, senescence_mortality=0.9,
-            consumption_m2_per_adult_year=50.0))
+        off = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(IMM=0.01,
+                starvation_preferred_threshold=0.2, starvation_memory_years=3.0,
+                senescence_age=4, senescence_mortality=0.9,
+                consumption_m2_per_adult_year=50.0)
+        )
         @test isempty(off.adult_ages)
         for (F, S) in ((0.3, 0.1), (0.02, 0.2), (0.0, 0.0), (0.06, 0.01))
             consumed_legacy = cots_timestep!(legacy, F, S)
@@ -227,9 +284,13 @@ test_cots_params() = COTSParams(
         p_tilde = 0.95
         initial = MVector{3,Float64}(0.0, 1.0, 2.0)
         legacy = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0, p_tilde=p_tilde))
-        preferred = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0,
-            p_tilde=p_tilde, preferred_prey_starvation=true,
-            starvation_preferred_threshold=0.05))
+        preferred = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(IMM=0.0,
+                p_tilde=p_tilde, preferred_prey_starvation=true,
+                starvation_preferred_threshold=0.05)
+        )
         cots_timestep!(legacy, 0.01, 0.30)
         cots_timestep!(preferred, 0.01, 0.30)
         expected_f = (1 - p_tilde) + p_tilde * (0.01 / 0.05)^3
@@ -247,8 +308,12 @@ test_cots_params() = COTSParams(
 
         tau = 1.0
         weight = 1 - exp(-1 / tau)
-        lagged = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0,
-            preferred_prey_starvation=true, starvation_memory_years=tau))
+        lagged = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(IMM=0.0,
+                preferred_prey_starvation=true, starvation_memory_years=tau)
+        )
         cots_timestep!(lagged, 0.20, 0.0)
         @test lagged.preferred_food_memory == 0.20
         cots_timestep!(lagged, 0.0, 0.0)
@@ -258,12 +323,14 @@ test_cots_params() = COTSParams(
         @test lagged.preferred_food_memory ≈ (1 - weight)^2 * 0.20
         @test lagged.last_food_survival < 1.0
 
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(preferred_prey_starvation=true,
-                starvation_preferred_threshold=0.0)), 0.1, 0.0)
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(preferred_prey_starvation=true,
-                starvation_memory_years=-1.0)), 0.1, 0.0)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(preferred_prey_starvation=true,
+                    starvation_preferred_threshold=0.0)), 0.1, 0.0)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(preferred_prey_starvation=true,
+                    starvation_memory_years=-1.0)), 0.1, 0.0)
     end
 
     @testset "adult senescence ages cohorts and conserves adults" begin
@@ -293,8 +360,12 @@ test_cots_params() = COTSParams(
 
         initial = MVector{3,Float64}(0.5, 1.0, 2.0)
         legacy = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0, m3=0.2))
-        matched = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0, m3=0.2,
-            adult_senescence=true, senescence_age=5, senescence_mortality=0.2))
+        matched = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(IMM=0.0, m3=0.2,
+                adult_senescence=true, senescence_age=5, senescence_mortality=0.2)
+        )
         for (F, S) in ((0.3, 0.1), (0.02, 0.01), (0.2, 0.0))
             cots_timestep!(legacy, F, S)
             cots_timestep!(matched, F, S)
@@ -331,9 +402,11 @@ test_cots_params() = COTSParams(
         model = COTSHuman(MVector{3,Float64}(0.0, 0.0, 500.0), 0.8, p)
         Cons_F, Cons_S = cots_timestep!(model, 0.1, 0.1)
         @test (Cons_F, Cons_S) == (0.1, 0.1)
-        @test_throws ArgumentError cots_timestep!(COTSHuman(
-            MVector{3,Float64}(0.0, 0.0, 1.0), 0.8, COTSParams(
-                per_capita_consumption=true, consumption_m2_per_adult_year=-1.0)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(
+                MVector{3,Float64}(0.0, 0.0, 1.0), 0.8,
+                COTSParams(
+                    per_capita_consumption=true, consumption_m2_per_adult_year=-1.0)), 0.1, 0.1)
     end
 
     @testset "per-capita grazing converts site density to habitable cover" begin
@@ -344,8 +417,9 @@ test_cots_params() = COTSParams(
         Cons_full, _ = cots_timestep!(full, 0.30, 0.20)
         Cons_half, _ = cots_timestep!(half, 0.30, 0.20; habitable_fraction=0.5)
         @test Cons_half ≈ 2.0 * Cons_full
-        @test_throws ArgumentError cots_timestep!(COTSHuman(
-            MVector{3,Float64}(0.0, 0.0, 1.0), 0.8, p), 0.1, 0.1; habitable_fraction=0.0)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(
+                MVector{3,Float64}(0.0, 0.0, 1.0), 0.8, p), 0.1, 0.1; habitable_fraction=0.0)
 
         cover = zeros(5, 1, 2)
         cover[1, 1, :] .= 0.3
@@ -376,7 +450,8 @@ test_cots_params() = COTSParams(
                 @test collect(migrated.N) ≈ k .* collect(original.N) rtol = 1e-12
                 @test collect(consumed_migrated) ≈ collect(consumed) rtol = 1e-12
                 @test migrated.body_condition ≈ original.body_condition
-                structural && @test migrated.adult_ages ≈ k .* original.adult_ages rtol = 1e-12
+                structural &&
+                    @test migrated.adult_ages ≈ k .* original.adult_ages rtol = 1e-12
             end
         end
     end
@@ -385,9 +460,13 @@ test_cots_params() = COTSParams(
         initial = MVector{3,Float64}(0.4, 1.2, 25.0)
         base = COTSParams(IMM=0.0, per_capita_consumption=true)
         legacy = COTSHuman(copy(initial), 0.8, base)
-        off = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0,
-            per_capita_consumption=true, switch_midpoint=0.3, switch_steepness=5.0,
-            condition_saturation=0.5, condition_memory_years=3.0))
+        off = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(IMM=0.0,
+                per_capita_consumption=true, switch_midpoint=0.3, switch_steepness=5.0,
+                condition_saturation=0.5, condition_memory_years=3.0)
+        )
         for (F, S) in ((0.3, 0.1), (0.02, 0.2), (0.0, 0.0))
             @test cots_timestep!(legacy, F, S) == cots_timestep!(off, F, S)
             @test legacy.N == off.N
@@ -408,8 +487,9 @@ test_cots_params() = COTSParams(
             @test Cons_F + Cons_S ≈ demand
         end
         @test rho(0.02) < 0.01
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(prey_switching=true)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(prey_switching=true)), 0.1, 0.1)
 
         tau = 1.0
         weight = 1 - exp(-1 / tau)
@@ -424,8 +504,9 @@ test_cots_params() = COTSParams(
         fed = COTSHuman(copy(initial), 0.8, condition)
         cots_timestep!(fed, 0.25, 0.0)
         @test fed.body_condition ≈ (1 - weight) * 0.8 + weight * 1.0
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(preferred_condition=true, condition_memory_years=0.0)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(preferred_condition=true, condition_memory_years=0.0)), 0.1, 0.1)
     end
 
     @testset "diet-linked starvation and non-preferred feeding efficiency" begin
@@ -440,14 +521,20 @@ test_cots_params() = COTSParams(
             @test model.last_food_survival ≈ (1 - p_tilde) + p_tilde * rho(F)
         end
         # Cubic H1 says fed at F=0.06 (above theta=0.05); diet-linked says starving.
-        cubic = COTSHuman(MVector{3,Float64}(0.0, 1.0, 2.0), 0.8, COTSParams(IMM=0.0,
-            p_tilde=p_tilde, per_capita_consumption=true, prey_switching=true,
-            preferred_prey_starvation=true))
+        cubic = COTSHuman(
+            MVector{3,Float64}(0.0, 1.0, 2.0),
+            0.8,
+            COTSParams(IMM=0.0,
+                p_tilde=p_tilde, per_capita_consumption=true, prey_switching=true,
+                preferred_prey_starvation=true)
+        )
         cots_timestep!(cubic, 0.06, 0.3)
         @test cubic.last_food_survival == 1.0
-        @test_throws ArgumentError cots_timestep!(COTSHuman(MVector{3,Float64}(0.0, 1.0, 2.0),
-            0.8, COTSParams(per_capita_consumption=true, preferred_prey_starvation=true,
-                diet_linked_starvation=true)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(MVector{3,Float64}(0.0, 1.0, 2.0),
+                0.8,
+                COTSParams(per_capita_consumption=true, preferred_prey_starvation=true,
+                    diet_linked_starvation=true)), 0.1, 0.1)
 
         efficient = COTSParams(IMM=0.0, per_capita_consumption=true,
             consumption_m2_per_adult_year=10.0)
@@ -459,15 +546,20 @@ test_cots_params() = COTSParams(
         Cons_F_red, Cons_S_red = cots_timestep!(reduced_model, 0.01, 0.30)
         @test Cons_F_red == Cons_F_full == 0.01
         @test Cons_S_red ≈ 0.2 * Cons_S_full
-        @test_throws ArgumentError cots_timestep!(COTSHuman(MVector{3,Float64}(0.0, 0.0, 1.0),
-            0.8, COTSParams(nonpreferred_feeding_efficiency=1.5)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(MVector{3,Float64}(0.0, 0.0, 1.0),
+                0.8, COTSParams(nonpreferred_feeding_efficiency=1.5)), 0.1, 0.1)
     end
 
     @testset "juvenile predator pit, preferred maturation and gradual Allee" begin
         initial = MVector{3,Float64}(0.0, 10.0, 2.0)
         legacy = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0))
-        off = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0,
-            juvenile_predation_capacity=5.0, allee_exponent=2.0))
+        off = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(IMM=0.0,
+                juvenile_predation_capacity=5.0, allee_exponent=2.0)
+        )
         cots_timestep!(legacy, 0.3, 0.1)
         cots_timestep!(off, 0.3, 0.1)
         @test legacy.N == off.N
@@ -475,8 +567,12 @@ test_cots_params() = COTSParams(
         @test off.last_maturation_fraction == 1.0
 
         Q = 20.0
-        pit = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0,
-            juvenile_predation=true, juvenile_predation_capacity=Q))
+        pit = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(IMM=0.0,
+                juvenile_predation=true, juvenile_predation_capacity=Q)
+        )
         cots_timestep!(pit, 0.3, 0.1)
         J = 10.0 * (1 - pit.params.m2)
         removed = Q * J / (J + Q)
@@ -488,8 +584,12 @@ test_cots_params() = COTSParams(
         @test swamped.last_juvenile_predation_ha / (1000.0 * (1 - pit.params.m2)) < 0.03
 
         p_tilde = 0.95
-        delayed = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0, p_tilde=p_tilde,
-            preferred_prey_starvation=true, preferred_maturation=true))
+        delayed = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(IMM=0.0, p_tilde=p_tilde,
+                preferred_prey_starvation=true, preferred_maturation=true)
+        )
         cots_timestep!(delayed, 0.04, 0.3)
         g = sqrt(0.04)
         f = (1 - p_tilde) + p_tilde * (0.04 / 0.05)^3
@@ -497,19 +597,25 @@ test_cots_params() = COTSParams(
         @test delayed.last_maturation_fraction ≈ g
         @test delayed.last_maturation ≈ J * g * f
         @test delayed.N[2] ≈ J * (1 - g)
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(preferred_maturation=true, juvenile_storage=true)), 0.1, 0.1)
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(juvenile_predation=true, juvenile_predation_capacity=0.0)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(preferred_maturation=true, juvenile_storage=true)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(juvenile_predation=true, juvenile_predation_capacity=0.0)), 0.1, 0.1)
 
         # Scarcity-only bank: J*f mature, J*(1 - f) wait in N2, none starve; off replays legacy.
         for pit_on in (false, true)
             base = COTSParams(IMM=0.0, p_tilde=p_tilde, preferred_prey_starvation=true,
                 juvenile_predation=pit_on, juvenile_predation_capacity=Q)
             starving = COTSHuman(copy(initial), 0.8, base)
-            bank = COTSHuman(copy(initial), 0.8, COTSParams(IMM=0.0, p_tilde=p_tilde,
-                preferred_prey_starvation=true, juvenile_predation=pit_on,
-                juvenile_predation_capacity=Q, starvation_bank=true))
+            bank = COTSHuman(
+                copy(initial),
+                0.8,
+                COTSParams(IMM=0.0, p_tilde=p_tilde,
+                    preferred_prey_starvation=true, juvenile_predation=pit_on,
+                    juvenile_predation_capacity=Q, starvation_bank=true)
+            )
             cots_timestep!(starving, 0.04, 0.3)
             cots_timestep!(bank, 0.04, 0.3)
             f = (1 - p_tilde) + p_tilde * (0.04 / 0.05)^3
@@ -527,24 +633,38 @@ test_cots_params() = COTSParams(
         cots_timestep!(fed, 0.3, 0.1)
         cots_timestep!(legacy_fed, 0.3, 0.1)
         @test fed.last_food_survival == 1.0 && fed.N ≈ legacy_fed.N   # well fed: no bank
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(starvation_bank=true, preferred_maturation=true)), 0.1, 0.1)
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(starvation_bank=true, juvenile_storage=true)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(starvation_bank=true, preferred_maturation=true)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(starvation_bank=true, juvenile_storage=true)), 0.1, 0.1)
 
         for A in (1.0, 3.0, 30.0)
-            hill = COTSHuman(MVector{3,Float64}(0.0, 0.0, A), 1.0, COTSParams(IMM=0.0,
-                separated_recruitment=true, larval_fecundity=8.0, allee_threshold=3.0))
-            stretched = COTSHuman(MVector{3,Float64}(0.0, 0.0, A), 1.0, COTSParams(IMM=0.0,
-                separated_recruitment=true, larval_fecundity=8.0, allee_threshold=3.0,
-                allee_stretched=true))
+            hill = COTSHuman(
+                MVector{3,Float64}(0.0, 0.0, A),
+                1.0,
+                COTSParams(IMM=0.0,
+                    separated_recruitment=true, larval_fecundity=8.0, allee_threshold=3.0)
+            )
+            stretched = COTSHuman(
+                MVector{3,Float64}(0.0, 0.0, A),
+                1.0,
+                COTSParams(IMM=0.0,
+                    separated_recruitment=true, larval_fecundity=8.0, allee_threshold=3.0,
+                    allee_stretched=true)
+            )
             cots_timestep!(hill, 0.4, 0.1)
             cots_timestep!(stretched, 0.4, 0.1)
             ratio = stretched.last_local_fecundity / hill.last_local_fecundity
             @test ratio ≈ exp(-(3.0 / A)^0.5) / (A^2 / (9.0 + A^2))
         end
-        zero_adults = COTSHuman(MVector{3,Float64}(0.0, 0.0, 0.0), 1.0, COTSParams(IMM=0.0,
-            separated_recruitment=true, allee_stretched=true))
+        zero_adults = COTSHuman(
+            MVector{3,Float64}(0.0, 0.0, 0.0),
+            1.0,
+            COTSParams(IMM=0.0,
+                separated_recruitment=true, allee_stretched=true)
+        )
         cots_timestep!(zero_adults, 0.4, 0.1)
         @test zero_adults.last_local_fecundity == 0.0
     end
@@ -573,9 +693,15 @@ test_cots_params() = COTSParams(
         # Same arithmetic as the per-capita path of cots_mortality!: with m3 = 0 and
         # ample food the post-transition adults equal the forced density.
         dynamic = copy(original)
-        models = [COTSHuman(MVector{3,Float64}(0.0, 0.0, A), 0.8, COTSParams(IMM=0.0, m3=0.0,
-            per_capita_consumption=true, consumption_m2_per_adult_year=10.0))
-            for A in (0.0, 20.0, 100.0)]
+        models = [
+            COTSHuman(
+                MVector{3,Float64}(0.0, 0.0, A),
+                0.8,
+                COTSParams(IMM=0.0, m3=0.0,
+                    per_capita_consumption=true, consumption_m2_per_adult_year=10.0)
+            )
+            for A in (0.0, 20.0, 100.0)
+        ]
         cots_mortality!(dynamic, models, prey; habitable_fraction=[0.5, 0.5, 0.5])
         @test [m.N[3] for m in models] ≈ [0.0, 20.0, 100.0]
         @test dynamic ≈ cover
@@ -588,8 +714,12 @@ test_cots_params() = COTSParams(
             starvation_memory_years=0.0)
         initial = MVector{3,Float64}(0.0, 5.0, 20.0)
         legacy = COTSHuman(copy(initial), 0.8, COTSParams(; base...))
-        zero_grace = COTSHuman(copy(initial), 0.8, COTSParams(; base..., starvation_grace_years=0))
-        graced = COTSHuman(copy(initial), 0.8, COTSParams(; base..., starvation_grace_years=1))
+        zero_grace = COTSHuman(
+            copy(initial), 0.8, COTSParams(; base..., starvation_grace_years=0)
+        )
+        graced = COTSHuman(
+            copy(initial), 0.8, COTSParams(; base..., starvation_grace_years=1)
+        )
         f_low = 0.05 + 0.95 * (0.02 / 0.05)^3
         for (step, F) in enumerate((0.02, 0.02, 0.2, 0.02))
             cots_timestep!(legacy, F, 0.3)
@@ -604,10 +734,12 @@ test_cots_params() = COTSParams(
         @test cots_mechanism_diagnostics([graced]).low_food_years == [1.0]
         reset_adult_ages!(graced)
         @test graced.low_food_years == 0
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(IMM=0.0, starvation_grace_years=1)), 0.1, 0.1)
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(; base..., starvation_grace_years=-1)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(IMM=0.0, starvation_grace_years=1)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(; base..., starvation_grace_years=-1)), 0.1, 0.1)
     end
 
     @testset "post-grazing starvation uses preferred cover left after demand" begin
@@ -619,8 +751,10 @@ test_cots_params() = COTSParams(
         cots_timestep!(legacy, 0.08, 0.3; habitable_fraction=0.6)
         @test legacy.preferred_food_memory == 0.08
         @test legacy.last_food_survival == 1.0
-        treated = COTSHuman(copy(initial), 0.8, COTSParams(; base...,
-            starvation_post_grazing=true))
+        treated = COTSHuman(
+            copy(initial), 0.8, COTSParams(; base...,
+                starvation_post_grazing=true)
+        )
         cots_timestep!(treated, 0.08, 0.3; habitable_fraction=0.6)
         left = 0.08 - 60.0 * 10.0 / (10_000.0 * 0.6)
         @test treated.preferred_food_memory ≈ max(left, 0.0)
@@ -629,17 +763,22 @@ test_cots_params() = COTSParams(
         cots_timestep!(exhausted, 0.08, 0.3; habitable_fraction=0.6)
         @test exhausted.preferred_food_memory == 0.0
         @test exhausted.last_food_survival ≈ 0.05
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(IMM=0.0, starvation_post_grazing=true,
-                preferred_prey_starvation=true)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(IMM=0.0, starvation_post_grazing=true,
+                    preferred_prey_starvation=true)), 0.1, 0.1)
     end
 
     @testset "post-outbreak collapse is opt-in, state-triggered and mass-accounted" begin
         initial = MVector{3,Float64}(5.0, 40.0, 200.0)
         base = (IMM=0.0, adult_senescence=true)
         legacy = COTSHuman(copy(initial), 0.8, COTSParams(; base...))
-        off = COTSHuman(copy(initial), 0.8, COTSParams(; base...,
-            collapse_threshold_ha=1.0, collapse_duration_years=1))
+        off = COTSHuman(
+            copy(initial),
+            0.8,
+            COTSParams(; base...,
+                collapse_threshold_ha=1.0, collapse_duration_years=1)
+        )
         for model in (legacy, off)
             reset_adult_ages!(model)
             cots_timestep!(model, 0.4, 0.1)
@@ -692,18 +831,25 @@ test_cots_params() = COTSParams(
         @test dipping.last_collapse_removed_ha == 0.0
 
         # Without senescence the adult total is rescaled directly.
-        plain = COTSHuman(MVector{3,Float64}(0.0, 0.0, 300.0), 0.8, COTSParams(IMM=0.0,
-            outbreak_collapse=true, collapse_duration_years=1))
+        plain = COTSHuman(
+            MVector{3,Float64}(0.0, 0.0, 300.0),
+            0.8,
+            COTSParams(IMM=0.0,
+                outbreak_collapse=true, collapse_duration_years=1)
+        )
         cots_timestep!(plain, 0.4, 0.1)
         @test plain.N[3] ≈ 0.25
         @test plain.outbreak_clock == 0
 
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(outbreak_collapse=true, collapse_duration_years=0)), 0.1, 0.1)
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(outbreak_collapse=true, collapse_threshold_ha=0.0)), 0.1, 0.1)
-        @test_throws ArgumentError cots_timestep!(COTSHuman(copy(initial), 0.8,
-            COTSParams(outbreak_collapse=true, collapse_background_ha=100.0)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(outbreak_collapse=true, collapse_duration_years=0)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(outbreak_collapse=true, collapse_threshold_ha=0.0)), 0.1, 0.1)
+        @test_throws ArgumentError cots_timestep!(
+            COTSHuman(copy(initial), 0.8,
+                COTSParams(outbreak_collapse=true, collapse_background_ha=100.0)), 0.1, 0.1)
     end
 
     @testset "structural switches replay deterministically" begin
@@ -872,14 +1018,22 @@ test_cots_params() = COTSParams(
             COTSHuman(MVector{3,Float64}(0.0, 0.0, 0.0), 0.8, p)
         ]
         reef_conn = [0.0 0.5; 0.2 0.0]
-        disperse_larvae_by_reef!(models, reef_conn, [1, 1, 2, 2]; source_survival=[1.0, 0.0])
+        disperse_larvae_by_reef!(
+            models, reef_conn, [1, 1, 2, 2]; source_survival=[1.0, 0.0]
+        )
         @test models[3].N[1] == 2.5
         @test models[4].N[1] == 2.5
         @test sum(cots_flow_diagnostics(models).internal_immigration) == 5.0
 
         base_recruits = [1.0, 2.0, 3.0, 4.0]
-        site_models = [COTSHuman(MVector{3,Float64}(value, 0.0, 0.0), 0.8, p) for value in base_recruits]
-        reef_models = [COTSHuman(MVector{3,Float64}(value, 0.0, 0.0), 0.8, p) for value in base_recruits]
+        site_models = [
+            COTSHuman(MVector{3,Float64}(value, 0.0, 0.0), 0.8, p) for
+            value in base_recruits
+        ]
+        reef_models = [
+            COTSHuman(MVector{3,Float64}(value, 0.0, 0.0), 0.8, p) for
+            value in base_recruits
+        ]
         site_conn = zeros(4, 4)
         mapping = [1, 1, 2, 2]
         for source in 1:4, sink in 1:4
@@ -985,7 +1139,7 @@ test_cots_params() = COTSParams(
         # Vector form.
         q = COTSParams()
         models = [COTSHuman(MVector{3,Float64}(1.0, 2.0, 3.0), 1.0, q),
-                  COTSHuman(MVector{3,Float64}(1.0, 0.5, 0.2), 1.0, q)]
+            COTSHuman(MVector{3,Float64}(1.0, 0.5, 0.2), 1.0, q)]
         removed_j, removed_a = apply_removals!(models, [1.0, 1.0], [0.0, 1.0])
         @test removed_j == [1.0, 0.5] && removed_a == [0.0, 0.2]
         @test [m.N[3] for m in models] == [3.0, 0.0]

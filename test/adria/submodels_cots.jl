@@ -26,13 +26,13 @@ end
 
 phases(::ShrinkMock) = (ADRIAinterfaces.AfterDisturbances(),)
 submodel_name(::ShrinkMock) = :shrink_mock
-load_inputs(::ShrinkMock, path::AbstractString) = (; path = String(path))
-prepare(::ShrinkMock, ctx::ADRIAinterfaces.SubmodelContext) = (; n_locs = ctx.n_locs)
+load_inputs(::ShrinkMock, path::AbstractString) = (; path=String(path))
+prepare(::ShrinkMock, ctx::ADRIAinterfaces.SubmodelContext) = (; n_locs=ctx.n_locs)
 
 function log_specs(::ShrinkMock, ctx::ADRIAinterfaces.SubmodelContext)
     return [
-        ADRIAinterfaces.LogSpec(:mock_cover, [:timesteps], [ctx.tf]; units = "m2"),
-        ADRIAinterfaces.LogSpec(:mock_calls, [:timesteps], [ctx.tf]),
+        ADRIAinterfaces.LogSpec(:mock_cover, [:timesteps], [ctx.tf]; units="m2"),
+        ADRIAinterfaces.LogSpec(:mock_calls, [:timesteps], [ctx.tf])
     ]
 end
 
@@ -40,7 +40,7 @@ function init_state(
     ::ShrinkMock,
     ::ADRIAinterfaces.SubmodelContext,
     ::NamedTuple,
-    ::Random.AbstractRNG,
+    ::Random.AbstractRNG
 )::MockState
     return MockState(0, 0)
 end
@@ -52,7 +52,7 @@ function step!(
     ::ADRIAinterfaces.SubmodelContext,
     view::ADRIAinterfaces.CoralStepView,
     tstep::Int,
-    year::Int,
+    year::Int
 )::Nothing
     c = ADRIAinterfaces.cover(view)
     @inbounds for i in eachindex(c)
@@ -93,7 +93,7 @@ end
         @test any(!=(0.0), res.submodel_logs.cots.pop)
 
         # The shared cache reaches the scenario's COTS state
-        ps = ADRIA.DataCube(Vector(on[1, :]); factors = names(on))
+        ps = ADRIA.DataCube(Vector(on[1, :]); factors=names(on))
         caches = ADRIA._prepare_submodels(dom_c)
         @test length(caches) == 1 && !isnothing(caches[1])
         cslots = ADRIA._init_submodels(dom_c, ps, names(on), caches, UInt64(1))
@@ -104,10 +104,10 @@ end
         pc.cots_per_capita_consumption .= 1.0
         pcs = ADRIA._init_submodels(
             dom_c,
-            ADRIA.DataCube(Vector(pc[1, :]); factors = names(pc)),
+            ADRIA.DataCube(Vector(pc[1, :]); factors=names(pc)),
             names(pc),
             ADRIA._prepare_submodels(dom_c),
-            UInt64(1),
+            UInt64(1)
         )
         @test pcs[1].state.habitable_fraction == Float64.(ADRIA.location_k(dom_c))
     end
@@ -155,7 +155,7 @@ end
         mock = prov["models"][1]
         @test mock["name"] == "NoOpMock"
         @test isnothing(mock["version"]) &&
-              isnothing(mock["revision"]) &&
-              isnothing(mock["tree_hash"])
+            isnothing(mock["revision"]) &&
+            isnothing(mock["tree_hash"])
     end
 end

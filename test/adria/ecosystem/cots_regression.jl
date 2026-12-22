@@ -49,7 +49,7 @@ const EXPECTED = Dict{String,NTuple{3,Float64}}(
     "pkg_cover3" => (67.57404567461344, 0.0, 0.44789180159568787),
     "pkg_pop4" => (512.47348311095, 0.0, 6.8870978355407715),
     "pkg_cover4" => (67.99702123966927, 0.0, 0.44789180159568787),
-    "pkg_cover_off" => (132.6985120749705, 0.0, 0.5962978005409241),
+    "pkg_cover_off" => (132.6985120749705, 0.0, 0.5962978005409241)
 )
 @testset "COTS regression (fixed seeds)" begin
     # (sum, minimum, maximum) of an array, accumulated in Float64
@@ -62,12 +62,12 @@ const EXPECTED = Dict{String,NTuple{3,Float64}}(
             return nothing
         end
         expected = collect(EXPECTED[name])
-        @test all(isapprox.(collect(actual), expected; rtol = 1e-12, atol = 1e-12))
+        @test all(isapprox.(collect(actual), expected; rtol=1e-12, atol=1e-12))
     end
     function run_in_scratch(dom, scens)
         return with_temp_output_dir(() -> ADRIA.run_scenarios(dom, scens, "45"))
     end
-    cover(rs, i) = rs.outcomes[:relative_cover][scenarios=i].data
+    cover(rs, i) = rs.outcomes[:relative_cover][scenarios = i].data
     # Total relative cover over time and locations of scenario `i`
     total_cover(rs, i) = sum(Float64, cover(rs, i))
 
@@ -91,10 +91,10 @@ const EXPECTED = Dict{String,NTuple{3,Float64}}(
         check("td_cover_off2", summary_of(cover(rs_off, 2)))
         check("td_cover_on1", summary_of(cover(rs_on, 1)))
         check("td_cover_on2", summary_of(cover(rs_on, 2)))
-        check("td_pop_on1", summary_of(rs_on.logs.cots.pop[scenarios=1].data))
-        check("td_pop_on2", summary_of(rs_on.logs.cots.pop[scenarios=2].data))
-        check("td_cond_on1", summary_of(rs_on.logs.cots.condition[scenarios=1].data))
-        check("td_cond_on2", summary_of(rs_on.logs.cots.condition[scenarios=2].data))
+        check("td_pop_on1", summary_of(rs_on.logs.cots.pop[scenarios = 1].data))
+        check("td_pop_on2", summary_of(rs_on.logs.cots.pop[scenarios = 2].data))
+        check("td_cond_on1", summary_of(rs_on.logs.cots.condition[scenarios = 1].data))
+        check("td_cond_on2", summary_of(rs_on.logs.cots.condition[scenarios = 2].data))
     end
 
     @testset "COTS lowers coral cover" begin
@@ -110,7 +110,9 @@ const EXPECTED = Dict{String,NTuple{3,Float64}}(
         end
         check("td_cover_off1_seed123", summary_of(cover(rs_seed_off, 1)))
         check("td_cover_on1_seed123", summary_of(cover(rs_seed_on, 1)))
-        check("td_pop_on1_seed123", summary_of(rs_seed_on.logs.cots.pop[scenarios=1].data))
+        check(
+            "td_pop_on1_seed123", summary_of(rs_seed_on.logs.cots.pop[scenarios = 1].data)
+        )
     end
 
     @testset "data package inputs: forcing modes, derived and fixed larval seeds" begin
@@ -126,7 +128,7 @@ const EXPECTED = Dict{String,NTuple{3,Float64}}(
         prs = run_in_scratch(pkg_dom, pscens)
         prs_off = run_in_scratch(pkg_dom_off, pkg)
         for i = 1:4
-            check("pkg_pop$i", summary_of(prs.logs.cots.pop[scenarios=i].data))
+            check("pkg_pop$i", summary_of(prs.logs.cots.pop[scenarios = i].data))
             check("pkg_cover$i", summary_of(cover(prs, i)))
         end
         check("pkg_cover_off", summary_of(cover(prs_off, 1)))

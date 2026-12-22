@@ -53,15 +53,19 @@ function check_cots_settings(
 )::Nothing
     forcing = inputs.reef_forcing
     (separated || conn_mode != 0) && isnothing(forcing) &&
-        throw(ArgumentError(
-            "Separated recruitment and annual larval connectivity need annual reef " *
-            "connectivity in the data package (cots_connectivity/annual_forcing/)"
-        ))
+        throw(
+            ArgumentError(
+                "Separated recruitment and annual larval connectivity need annual reef " *
+                "connectivity in the data package (cots_connectivity/annual_forcing/)"
+            )
+        )
     outbreak_production > 0.0 && !separated &&
         throw(ArgumentError("External outbreak supply needs separated recruitment"))
     outbreak_production > 0.0 && isempty(forcing.outbreak_years) &&
         throw(
-            ArgumentError("External outbreak supply needs an outbreak boundary in the data package")
+            ArgumentError(
+                "External outbreak supply needs an outbreak boundary in the data package"
+            )
         )
     return nothing
 end
@@ -164,9 +168,11 @@ function ADRIAinterfaces.init_state(
     rng::AbstractRNG
 )::CotsState
     isnothing(ctx.cache) &&
-        throw(ArgumentError(
-            "COTS cache not prepared: `_prepare_submodels` was not called for the domain"
-        ))
+        throw(
+            ArgumentError(
+                "COTS cache not prepared: `_prepare_submodels` was not called for the domain"
+            )
+        )
     inputs = ctx.inputs
     separated::Bool = params.cots_separated_recruitment == 1
     conn_mode = round(Int64, params.cots_larval_conn_mode)
