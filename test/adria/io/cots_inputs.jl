@@ -1,5 +1,6 @@
 using Test
 using ADRIA
+using ADRIAinterfaces
 using CSV, DataFrames
 
 @isdefined(make_cots_test_package) || include("cots_test_package.jl")
@@ -68,11 +69,35 @@ using CSV, DataFrames
 
     @testset "annual matrices are used in turn or drawn reproducibly" begin
         f = inputs.reef_forcing
-        @test [Ext.larval_conn_index(f, t, 1, 0) for t in 1:3] == [1, 2, 1]
-        drawn = [Ext.larval_conn_index(f, t, 2, 20260930) for t in 1:20]
+        streams(rng_seed) = ADRIAinterfaces.SubmodelStreams(UInt64(rng_seed), :cots)
+        @test [Ext.larval_conn_index(f, t, 1, streams(0)) for t in 1:3] == [1, 2, 1]
+        drawn = [Ext.larval_conn_index(f, t, 2, streams(42)) for t in 1:20]
         @test all(in((1, 2)), drawn) && length(unique(drawn)) == 2
-        @test drawn == [Ext.larval_conn_index(f, t, 2, 20260930) for t in 1:20]
-        @test_throws ArgumentError Ext.larval_conn_index(f, 1, 0, 0)
+        @test drawn == [Ext.larval_conn_index(f, t, 2, streams(42)) for t in 1:20]
+        # Golden values: keyed draws are the same on every Julia version
+        @test drawn == [2, 2, 1, 1, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1, 1, 1]
+        @test_throws ArgumentError Ext.larval_conn_index(f, 1, 0, streams(0))
+
+        # The draw follows the scenario rng_seed: other seeds give other sequences, and
+        # neighbouring seeds are not shifted copies of one sequence
+        a = [Ext.larval_conn_index(f, t, 2, streams(100)) for t in 1:40]
+        b = [Ext.larval_conn_index(f, t, 2, streams(101)) for t in 1:40]
+        @test a != b
+        @test a[2:end] != b[1:(end - 1)]
+
+        # The draws never share a key with the seeded locations (third index 0)
+        @test Ext.CONN_DRAW != 0
+    end
+
+    @testset "initially seeded locations are keyed and stable" begin
+        s = ADRIAinterfaces.SubmodelStreams(UInt64(42), :cots)
+        # Golden values: the same set on every Julia version, unlike randperm
+        @test sort(collect(Ext.seeded_locations(s, 20))) == [1, 5, 7, 10, 19]
+        @test Ext.seeded_locations(s, 3) == Set([1])
+        @test Ext.seeded_locations(s, 20) == Ext.seeded_locations(s, 20)
+        @test length(Ext.seeded_locations(s, 7; outbreak_fraction=0.5)) == 4
+        other = ADRIAinterfaces.SubmodelStreams(UInt64(43), :cots)
+        @test Ext.seeded_locations(other, 20) != Ext.seeded_locations(s, 20)
     end
 
     @testset "outside outbreak supply" begin

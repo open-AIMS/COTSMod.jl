@@ -28,7 +28,7 @@ test = ["Aqua", "Test"]
 [compat]
 Aqua = "0.8"
 ADRIA = "0.21"
-ADRIAinterfaces = "0.2"
+ADRIAinterfaces = "0.3"
 CSV = "0.10"
 DataFrames = "1"
 Random = "1"

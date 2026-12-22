@@ -53,15 +53,19 @@ function check_cots_settings(
 )::Nothing
     forcing = inputs.reef_forcing
     (separated || conn_mode != 0) && isnothing(forcing) &&
-        throw(ArgumentError(
-            "Separated recruitment and annual larval connectivity need annual reef " *
-            "connectivity in the data package (cots_connectivity/annual_forcing/)"
-        ))
+        throw(
+            ArgumentError(
+                "Separated recruitment and annual larval connectivity need annual reef " *
+                "connectivity in the data package (cots_connectivity/annual_forcing/)"
+            )
+        )
     outbreak_production > 0.0 && !separated &&
         throw(ArgumentError("External outbreak supply needs separated recruitment"))
     outbreak_production > 0.0 && isempty(forcing.outbreak_years) &&
         throw(
-            ArgumentError("External outbreak supply needs an outbreak boundary in the data package")
+            ArgumentError(
+                "External outbreak supply needs an outbreak boundary in the data package"
+            )
         )
     return nothing
 end
@@ -143,7 +147,7 @@ struct CotsState
     inputs::CotsInputs
     separated::Bool
     conn_mode::Int64
-    conn_seed::Int64
+    streams::ADRIAinterfaces.SubmodelStreams
     outbreak_production::Float64
     mean_reef_conn::Union{Nothing,Matrix{Float64}}
     habitable_fraction::Union{Nothing,Vector{Float64}}
@@ -153,22 +157,32 @@ end
     ADRIAinterfaces.init_state(::CotsSubmodel, ctx, params::NamedTuple, rng)::CotsState
 
 Initialise the COTS state for one scenario from its COTS factors (`params`).
+
+The initially seeded locations are chosen with keyed uniforms from `ctx.streams`
+([`seeded_locations`](@ref)), so they are the same on every Julia version; the `rng` argument
+is not used. The annual-matrix draws of larval connectivity mode 2 use the same keyed streams
+(`state.streams`), so they follow the scenario `rng_seed` like the rest of the scenario.
 """
 function ADRIAinterfaces.init_state(
     ::CotsSubmodel, ctx::ADRIAinterfaces.SubmodelContext{CotsInputs}, params::NamedTuple,
     rng::AbstractRNG
 )::CotsState
     isnothing(ctx.cache) &&
-        throw(ArgumentError(
-            "COTS cache not prepared: `_prepare_submodels` was not called for the domain"
-        ))
+        throw(
+            ArgumentError(
+                "COTS cache not prepared: `_prepare_submodels` was not called for the domain"
+            )
+        )
     inputs = ctx.inputs
     separated::Bool = params.cots_separated_recruitment == 1
     conn_mode = round(Int64, params.cots_larval_conn_mode)
     outbreak_production::Float64 = params.cots_external_outbreak_production
     check_cots_settings(inputs, separated, conn_mode, outbreak_production)
 
-    models = COTSMod.initialize_cots(ctx.n_locs, cots_runtime_params(params); rng=rng)
+    models = COTSMod.initialize_cots(
+        ctx.n_locs, cots_runtime_params(params);
+        seed_locs=seeded_locations(ctx.streams, ctx.n_locs)
+    )
     if !isnothing(inputs.initial_state)
         COTSMod.set_cots_state!(
             models, params.cots_initial_state_scale .* inputs.initial_state
@@ -193,7 +207,7 @@ function ADRIAinterfaces.init_state(
         inputs,
         separated,
         conn_mode,
-        round(Int64, params.cots_larval_conn_seed),
+        ctx.streams,
         outbreak_production,
         mean_reef_conn,
         habitable_fraction
@@ -277,7 +291,7 @@ function cots_step!(
         )
     else
         forcing_idx = larval_conn_index(
-            forcing, tstep - 1, cots.conn_mode, cots.conn_seed
+            forcing, tstep - 1, cots.conn_mode, cots.streams
         )
         COTSMod.disperse_larvae_by_reef!(
             models, forcing.reef_connectivity[forcing_idx], forcing.site_to_reef;
@@ -349,17 +363,53 @@ function cots_group_log_specs(tf::Int, n_locs::Int)::Vector{ADRIAinterfaces.LogS
 end
 
 """
-    larval_conn_index(forcing::CotsReefForcing, timestep::Int, mode::Int, seed::Int)::Int
+Third key index of the annual-matrix draws of larval connectivity mode 2, so they never share a
+key with the draws of [`seeded_locations`](@ref) (third index 0).
+"""
+const CONN_DRAW = 1
 
-Index of the annual reef matrix used at `timestep`: in turn (`mode` 1) or drawn with a
-generator seeded by `seed + timestep` (`mode` 2), so the draws do not depend on other
-random numbers in the scenario.
+"""
+    seeded_locations(
+        streams::ADRIAinterfaces.SubmodelStreams, n_locs::Int; outbreak_fraction::Float64=0.25
+    )::Set{Int}
+
+The locations that start with COTS: the `max(1, round(Int, n_locs * outbreak_fraction))`
+locations with the smallest keyed uniform `unit_uniform(streams, 0, loc)`. Unlike `randperm`
+this gives the same set on every Julia version, whatever else was drawn before.
+"""
+function seeded_locations(
+    streams::ADRIAinterfaces.SubmodelStreams, n_locs::Int;
+    outbreak_fraction::Float64=0.25
+)::Set{Int}
+    n_seeded::Int = clamp(max(1, round(Int, n_locs * outbreak_fraction)), 0, n_locs)
+    u = [ADRIAinterfaces.unit_uniform(streams, 0, loc) for loc in 1:n_locs]
+    return Set{Int}(partialsortperm(u, 1:n_seeded))
+end
+
+"""
+    larval_conn_index(
+        forcing::CotsReefForcing, timestep::Int, mode::Int,
+        streams::ADRIAinterfaces.SubmodelStreams
+    )::Int
+
+Index of the annual reef matrix used at `timestep`: in turn (`mode` 1) or drawn (`mode` 2)
+from the keyed uniform `(timestep, 0, CONN_DRAW)` of the submodel's `streams`. (`cots_step!`
+passes `tstep - 1` as `timestep`, which is at least 1 because ADRIA steps from timestep 2.)
+The draw is a
+function of the scenario `rng_seed` and `timestep` alone: it does not depend on other random
+numbers, on the order of hooks or on the Julia version, and a counterfactual and its
+intervention scenarios (same `rng_seed`) draw the same sequence.
 """
 function larval_conn_index(
-    forcing::CotsReefForcing, timestep::Int, mode::Int, seed::Int
+    forcing::CotsReefForcing, timestep::Int, mode::Int,
+    streams::ADRIAinterfaces.SubmodelStreams
 )::Int
-    mode == 1 && return mod1(timestep, length(forcing.years))
-    mode == 2 && return rand(MersenneTwister(seed + timestep), eachindex(forcing.years))
+    n::Int = length(forcing.years)
+    mode == 1 && return mod1(timestep, n)
+    if mode == 2
+        u = ADRIAinterfaces.unit_uniform(streams, timestep, 0, CONN_DRAW)
+        return min(n, floor(Int, u * n) + 1)
+    end
     throw(ArgumentError("Larval connectivity mode must be 1 or 2 for annual matrices"))
 end
 

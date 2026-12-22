@@ -1,11 +1,10 @@
 # Fixed-seed regression test of the COTS submodel (attached to a domain, and not).
 #
-# The reference values were generated on Julia 1.13.4 (see EXPECTED). The numeric
-# expectations are currently GATED OFF (`FIXED_SEED_EXPECTATIONS_HOLD`, false unless the
-# environment variable COTS_FIXED_SEED_EXPECTATIONS=true): they were already failing before
-# the adapter moved here, so for now each check only requires finite, non-negative values
-# and records a skipped test. Setting the variable runs the strict comparison. The
-# bit-exact comparison is the baseline regression harness in ADRIA's test/regression/.
+# The reference values were generated on Julia 1.12.7 (see EXPECTED) and are compared
+# strictly (rtol 1e-12) on every Julia version: the COTS draws are keyed (ADRIAinterfaces
+# 0.3.0 streams), so they do not depend on the version's `randperm` or `MersenneTwister`.
+# The same values were checked on Julia 1.13.4. The bit-exact comparison is the baseline
+# regression harness in ADRIA's test/regression/.
 #
 # To regenerate the reference values after an intended change in results (this needs
 # sign-off: see docs/src/development/development_setup.md), run this file with the
@@ -21,71 +20,54 @@ using ADRIA
 if !@isdefined(TEST_DOMAIN_PATH)
     const TEST_DOMAIN_PATH = joinpath(pkgdir(ADRIA), "test", "data", "Test_domain")
 end
-const FIXED_SEED_EXPECTATIONS_HOLD = get(ENV, "COTS_FIXED_SEED_EXPECTATIONS", "") == "true"
 
 @isdefined(with_temp_output_dir) || include(joinpath(@__DIR__, "..", "output_sandbox.jl"))
 @isdefined(make_cots_test_package) ||
     include(joinpath(@__DIR__, "..", "io", "cots_test_package.jl"))
 
 # Printed by this file (COTS_REGRESSION_PRINT=true): (sum, minimum, maximum). Regenerated on
-# Julia 1.13.4, the reference version (other versions get coarse tolerances for COTS-on
-# cases); main at 47aa93686 prints identical values.
+# Julia 1.12.7 (the version CI runs) with the keyed COTS random streams of ADRIA's
+# ADRIAinterfaces 0.3.0 (seeded locations and mode 2 draws no longer use randperm or
+# MersenneTwister, so they should not depend on the Julia version).
 const EXPECTED = Dict{String,NTuple{3,Float64}}(
-    "td_cover_off1" => (185.06570051028393, 0.0, 0.6361874341964722),
-    "td_cover_off2" => (137.23470478484523, 0.0, 0.5700444579124451),
-    "td_cover_on1" => (182.66809507808648, 0.0, 0.6250181198120117),
-    "td_cover_on2" => (136.7465579144482, 0.0, 0.5700624585151672),
-    "td_pop_on1" => (4.371739282068449, 0.0, 0.012000000104308128),
-    "td_pop_on2" => (1.7520945164965884, 0.0, 0.09001278877258301),
-    "td_cond_on1" => (419.53832054696977, 0.0, 0.9997701644897461),
-    "td_cond_on2" => (325.56291886931285, 0.0, 0.9999986290931702),
-    "td_cover_off1_seed123" => (185.06684342375956, 0.0, 0.6361715793609619),
-    "td_cover_on1_seed123" => (182.6290912006516, 0.0, 0.6250007152557373),
-    "td_pop_on1_seed123" => (4.461096832626958, 0.0, 0.022473735734820366),
-    "pkg_pop1" => (1168.1821847551319, 0.0, 21.779870986938477),
-    "pkg_cover1" => (54.31623769433645, 0.0, 0.44789180159568787),
-    "pkg_pop2" => (538.1780502438974, 0.0, 6.544388294219971),
-    "pkg_cover2" => (66.51424795271305, 0.0, 0.44789180159568787),
-    "pkg_pop3" => (539.1414117617686, 0.0, 6.559757232666016),
-    "pkg_cover3" => (66.4500939064892, 0.0, 0.44789180159568787),
-    "pkg_pop4" => (539.7067135808627, 0.0, 7.235876560211182),
-    "pkg_cover4" => (66.44270263962972, 0.0, 0.44789180159568787),
-    "pkg_cover_off" => (136.78537853142188, 0.0, 0.5669973492622375),
+    "td_cover_off1" => (212.83876102766953, 0.0, 0.8983734250068665),
+    "td_cover_off2" => (169.93935751710706, 0.0, 0.6441823244094849),
+    "td_cover_on1" => (208.84920319577213, 0.0, 0.8972086906433105),
+    "td_cover_on2" => (169.57217383575517, 0.0, 0.6441580653190613),
+    "td_pop_on1" => (6.1819764364221355, 0.0, 0.10599999874830246),
+    "td_pop_on2" => (2.2456417650972433, 0.0, 0.09001278877258301),
+    "td_cond_on1" => (427.206026956439, 0.0, 0.9999987483024597),
+    "td_cond_on2" => (406.36486122198403, 0.0, 0.9999994039535522),
+    "td_cover_off1_seed123" => (212.84174422803335, 0.0, 0.8983503580093384),
+    "td_cover_on1_seed123" => (208.86857590347063, 0.0, 0.8971880078315735),
+    "td_pop_on1_seed123" => (6.138627546686442, 0.0, 0.10599999874830246),
+    "pkg_pop1" => (899.2518376058732, 0.0, 21.83438491821289),
+    "pkg_cover1" => (56.63680327701877, 0.0, 0.44789180159568787),
+    "pkg_pop2" => (512.2300093482521, 0.0, 6.5569071769714355),
+    "pkg_cover2" => (67.65184598415362, 0.0, 0.44789180159568787),
+    "pkg_pop3" => (513.1473508478856, 0.0, 6.566683769226074),
+    "pkg_cover3" => (67.57404567461344, 0.0, 0.44789180159568787),
+    "pkg_pop4" => (512.47348311095, 0.0, 6.8870978355407715),
+    "pkg_cover4" => (67.99702123966927, 0.0, 0.44789180159568787),
+    "pkg_cover_off" => (132.6985120749705, 0.0, 0.5962978005409241)
 )
 @testset "COTS regression (fixed seeds)" begin
     # (sum, minimum, maximum) of an array, accumulated in Float64
     summary_of(x) = (sum(Float64, x), Float64(minimum(x)), Float64(maximum(x)))
     printing = get(ENV, "COTS_REGRESSION_PRINT", "false") == "true"
     printed = Pair{String,Any}[]
-    # The expected values were generated on Julia 1.13 (see the header)
-    is_reference_julia = VERSION.major == 1 && VERSION.minor == 13
-    # `loose` applies on Julia versions other than the reference, for COTS-on results only:
-    # the stochastic COTS dynamics draw differently there (COTS-off results are identical
-    # across versions), so only a coarse agreement is checked. `nothing` skips the comparison
-    # of values (all must still be finite and non-negative).
-    function check(name, actual; loose = 0.0)
+    function check(name, actual)
         if printing
             push!(printed, name => actual)
             return nothing
         end
-        if !FIXED_SEED_EXPECTATIONS_HOLD
-            @test all(isfinite, actual) && all(>=(0), actual)
-            @test_skip false
-            return nothing
-        end
         expected = collect(EXPECTED[name])
-        if loose == 0.0 || is_reference_julia
-            @test all(isapprox.(collect(actual), expected; rtol = 1e-12, atol = 1e-12))
-        elseif loose isa Real
-            @test all(isapprox.(collect(actual), expected; rtol = loose, atol = 1e-12))
-        else
-            @test all(isfinite, actual) && all(>=(0), actual)
-        end
+        @test all(isapprox.(collect(actual), expected; rtol=1e-12, atol=1e-12))
     end
     function run_in_scratch(dom, scens)
         return with_temp_output_dir(() -> ADRIA.run_scenarios(dom, scens, "45"))
     end
-    cover(rs, i) = rs.outcomes[:relative_cover][scenarios=i].data
+    cover(rs, i) = rs.outcomes[:relative_cover][scenarios = i].data
     # Total relative cover over time and locations of scenario `i`
     total_cover(rs, i) = sum(Float64, cover(rs, i))
 
@@ -107,28 +89,12 @@ const EXPECTED = Dict{String,NTuple{3,Float64}}(
         @test haskey(rs_on.logs, :cots)
         check("td_cover_off1", summary_of(cover(rs_off, 1)))
         check("td_cover_off2", summary_of(cover(rs_off, 2)))
-        check("td_cover_on1", summary_of(cover(rs_on, 1)), loose = 0.1)
-        check("td_cover_on2", summary_of(cover(rs_on, 2)), loose = 0.1)
-        check(
-            "td_pop_on1",
-            summary_of(rs_on.logs.cots.pop[scenarios=1].data),
-            loose = nothing,
-        )
-        check(
-            "td_pop_on2",
-            summary_of(rs_on.logs.cots.pop[scenarios=2].data),
-            loose = nothing,
-        )
-        check(
-            "td_cond_on1",
-            summary_of(rs_on.logs.cots.condition[scenarios=1].data),
-            loose = 0.05,
-        )
-        check(
-            "td_cond_on2",
-            summary_of(rs_on.logs.cots.condition[scenarios=2].data),
-            loose = 0.05,
-        )
+        check("td_cover_on1", summary_of(cover(rs_on, 1)))
+        check("td_cover_on2", summary_of(cover(rs_on, 2)))
+        check("td_pop_on1", summary_of(rs_on.logs.cots.pop[scenarios = 1].data))
+        check("td_pop_on2", summary_of(rs_on.logs.cots.pop[scenarios = 2].data))
+        check("td_cond_on1", summary_of(rs_on.logs.cots.condition[scenarios = 1].data))
+        check("td_cond_on2", summary_of(rs_on.logs.cots.condition[scenarios = 2].data))
     end
 
     @testset "COTS lowers coral cover" begin
@@ -143,11 +109,9 @@ const EXPECTED = Dict{String,NTuple{3,Float64}}(
             run_in_scratch(dom, base[1:1, :]), run_in_scratch(dom_on, scens_on[1:1, :])
         end
         check("td_cover_off1_seed123", summary_of(cover(rs_seed_off, 1)))
-        check("td_cover_on1_seed123", summary_of(cover(rs_seed_on, 1)), loose = 0.1)
+        check("td_cover_on1_seed123", summary_of(cover(rs_seed_on, 1)))
         check(
-            "td_pop_on1_seed123",
-            summary_of(rs_seed_on.logs.cots.pop[scenarios=1].data),
-            loose = nothing,
+            "td_pop_on1_seed123", summary_of(rs_seed_on.logs.cots.pop[scenarios = 1].data)
         )
     end
 
@@ -161,16 +125,11 @@ const EXPECTED = Dict{String,NTuple{3,Float64}}(
         pscens.cots_separated_recruitment[2:4] .= 1
         pscens.cots_larval_fecundity[2:4] .= 20.0
         pscens.cots_larval_conn_mode[3:4] .= [1, 2]
-        pscens.cots_larval_conn_seed[4] = 20260930
         prs = run_in_scratch(pkg_dom, pscens)
         prs_off = run_in_scratch(pkg_dom_off, pkg)
         for i = 1:4
-            check(
-                "pkg_pop$i",
-                summary_of(prs.logs.cots.pop[scenarios=i].data);
-                loose = 0.01,
-            )
-            check("pkg_cover$i", summary_of(cover(prs, i)); loose = 0.01)
+            check("pkg_pop$i", summary_of(prs.logs.cots.pop[scenarios = i].data))
+            check("pkg_cover$i", summary_of(cover(prs, i)))
         end
         check("pkg_cover_off", summary_of(cover(prs_off, 1)))
         @test prs_off.logs == NamedTuple()

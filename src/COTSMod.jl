@@ -263,7 +263,8 @@ end
 """Reset adult age classes, preferred-food memory and the outbreak clock after `N`
 is set externally."""
 function reset_adult_ages!(model::COTSHuman)::Nothing
-    model.adult_ages = model.params.adult_senescence ?
+    model.adult_ages =
+        model.params.adult_senescence ?
         stable_adult_ages(model.params, model.N[3]) : Float64[]
     model.preferred_food_memory = NaN
     model.outbreak_clock = 0
@@ -322,7 +323,7 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
         isfinite(p.hazard_width_ha) && p.hazard_width_ha > 0.0 ||
             throw(ArgumentError("hazard_width_ha must be positive"))
         isfinite(p.hazard_coral_threshold) &&
-            0.0 <= p.hazard_coral_threshold <= 1.0 ||
+        0.0 <= p.hazard_coral_threshold <= 1.0 ||
             throw(ArgumentError("hazard_coral_threshold must lie in [0, 1]"))
         isfinite(p.hazard_coral_width) && p.hazard_coral_width > 0.0 ||
             throw(ArgumentError("hazard_coral_width must be positive"))
@@ -331,7 +332,7 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
     end
     if p.preferred_prey_starvation
         isfinite(p.starvation_preferred_threshold) &&
-            0.0 < p.starvation_preferred_threshold <= 1.0 ||
+        0.0 < p.starvation_preferred_threshold <= 1.0 ||
             throw(ArgumentError("starvation_preferred_threshold must lie in (0, 1]"))
         isfinite(p.starvation_memory_years) && p.starvation_memory_years >= 0.0 ||
             throw(ArgumentError("starvation_memory_years must be nonnegative"))
@@ -345,7 +346,7 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
     end
     if p.per_capita_consumption
         isfinite(p.consumption_m2_per_adult_year) &&
-            p.consumption_m2_per_adult_year >= 0.0 ||
+        p.consumption_m2_per_adult_year >= 0.0 ||
             throw(ArgumentError("consumption_m2_per_adult_year must be nonnegative"))
         isfinite(habitable_fraction) && 0.0 < habitable_fraction <= 1.0 ||
             throw(ArgumentError("habitable_fraction must lie in (0, 1]"))
@@ -366,11 +367,14 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
     end
     if p.diet_linked_starvation
         p.prey_switching && p.preferred_prey_starvation ||
-            throw(ArgumentError(
-                "diet_linked_starvation requires prey_switching and preferred_prey_starvation"))
+            throw(
+                ArgumentError(
+                    "diet_linked_starvation requires prey_switching and preferred_prey_starvation"
+                )
+            )
     end
     isfinite(p.nonpreferred_feeding_efficiency) &&
-        0.0 <= p.nonpreferred_feeding_efficiency <= 1.0 ||
+    0.0 <= p.nonpreferred_feeding_efficiency <= 1.0 ||
         throw(ArgumentError("nonpreferred_feeding_efficiency must lie in [0, 1]"))
     if p.juvenile_predation
         isfinite(p.juvenile_predation_capacity) && p.juvenile_predation_capacity > 0.0 ||
@@ -382,7 +386,11 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
     end
     if p.starvation_bank
         !(p.juvenile_storage || p.preferred_maturation) ||
-            throw(ArgumentError("starvation_bank excludes juvenile_storage and preferred_maturation"))
+            throw(
+                ArgumentError(
+                    "starvation_bank excludes juvenile_storage and preferred_maturation"
+                )
+            )
     end
     if p.allee_stretched
         isfinite(p.allee_exponent) && p.allee_exponent > 0.0 ||
@@ -392,13 +400,21 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
         p.starvation_grace_years > 0 ||
             throw(ArgumentError("starvation_grace_years must be nonnegative"))
         p.preferred_prey_starvation && !p.diet_linked_starvation ||
-            throw(ArgumentError("starvation_grace_years requires preferred_prey_starvation " *
-                "without diet_linked_starvation"))
+            throw(
+                ArgumentError(
+                    "starvation_grace_years requires preferred_prey_starvation " *
+                    "without diet_linked_starvation"
+                )
+            )
     end
     if p.starvation_post_grazing
         p.per_capita_consumption && p.preferred_prey_starvation && !p.prey_switching ||
-            throw(ArgumentError("starvation_post_grazing requires per_capita_consumption " *
-                "and preferred_prey_starvation without prey_switching"))
+            throw(
+                ArgumentError(
+                    "starvation_post_grazing requires per_capita_consumption " *
+                    "and preferred_prey_starvation without prey_switching"
+                )
+            )
     end
     if p.outbreak_collapse
         isfinite(p.collapse_threshold_ha) && p.collapse_threshold_ha > 0.0 ||
@@ -406,8 +422,12 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
         p.collapse_duration_years >= 1 ||
             throw(ArgumentError("collapse_duration_years must be at least 1"))
         isfinite(p.collapse_background_ha) &&
-            0.0 <= p.collapse_background_ha < p.collapse_threshold_ha ||
-            throw(ArgumentError("collapse_background_ha must lie in [0, collapse_threshold_ha)"))
+        0.0 <= p.collapse_background_ha < p.collapse_threshold_ha ||
+            throw(
+                ArgumentError(
+                    "collapse_background_ha must lie in [0, collapse_threshold_ha)"
+                )
+            )
     end
 
     F = isnan(F) || isinf(F) ? 0.0 : max(0.0, F)
@@ -418,7 +438,9 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
     else
         (1.0 / p.tau_condition, min(1.0, (F + S) / (p.C_max * 0.5)))
     end
-    model.body_condition = clamp((1.0 - alpha) * model.body_condition + alpha * food_signal, 0.0, 1.0)
+    model.body_condition = clamp(
+        (1.0 - alpha) * model.body_condition + alpha * food_signal, 0.0, 1.0
+    )
 
     starve_threshold = p.C_max * 0.15
     f = if (F + S) > starve_threshold
@@ -428,22 +450,31 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
         (1.0 - p.p_tilde) + p.p_tilde * frac^3
     end
     if p.preferred_prey_starvation
-        memory_weight = p.starvation_memory_years > 0.0 ?
+        memory_weight =
+            p.starvation_memory_years > 0.0 ?
             1.0 - exp(-1.0 / p.starvation_memory_years) : 1.0
         # Pre-transition adults are those grazing through the coming year.
-        F_food = p.starvation_post_grazing ?
-            max(F - N[3] * p.consumption_m2_per_adult_year / (10_000.0 * habitable_fraction), 0.0) : F
-        food_memory = isnan(model.preferred_food_memory) ? F_food :
+        F_food =
+            p.starvation_post_grazing ?
+            max(
+                F -
+                N[3] * p.consumption_m2_per_adult_year / (10_000.0 * habitable_fraction),
+                0.0
+            ) : F
+        food_memory =
+            isnan(model.preferred_food_memory) ? F_food :
             (1.0 - memory_weight) * model.preferred_food_memory + memory_weight * F_food
         model.preferred_food_memory = food_memory
         threshold = p.starvation_preferred_threshold
         f = if p.diet_linked_starvation
-            share = 1.0 / (1.0 + exp(-p.switch_steepness * (food_memory - p.switch_midpoint)))
+            share =
+                1.0 / (1.0 + exp(-p.switch_steepness * (food_memory - p.switch_midpoint)))
             (1.0 - p.p_tilde) + p.p_tilde * share
         else
             model.low_food_years = food_memory > threshold ? 0 : model.low_food_years + 1
-            food_memory > threshold || model.low_food_years <= p.starvation_grace_years ? 1.0 :
-                (1.0 - p.p_tilde) + p.p_tilde * (food_memory / threshold)^3
+            food_memory > threshold ||
+                model.low_food_years <= p.starvation_grace_years ? 1.0 :
+            (1.0 - p.p_tilde) + p.p_tilde * (food_memory / threshold)^3
         end
     end
     if p.low_cover_mortality
@@ -460,8 +491,10 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
     large_adults = p.size_weighted_fecundity ? clamp(model.large_adults, 0.0, N[3]) : 0.0
     small_adults = N[3] - large_adults
     effective_breeders = if p.size_weighted_fecundity
-        small_weight = exp(p.size_fecundity_slope_per_mm *
-            (p.size_small_diameter_mm - p.size_large_diameter_mm))
+        small_weight = exp(
+            p.size_fecundity_slope_per_mm *
+            (p.size_small_diameter_mm - p.size_large_diameter_mm)
+        )
         small_weight * small_adults + large_adults
     else
         N[3]
@@ -471,7 +504,8 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
     else
         (N[3]^2) / (p.allee_threshold^2 + N[3]^2)
     end
-    potential_larvae = fecundity * effective_breeders *
+    potential_larvae =
+        fecundity * effective_breeders *
         exp(-p.b_ricker * N[3]) * allee_effect
 
     s1 = 1.0 - p.m1
@@ -485,7 +519,8 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
         1.0
     end
     settlement_probability = clamp(p.settlement_probability, 0.0, 1.0)
-    R = p.separated_recruitment ?
+    R =
+        p.separated_recruitment ?
         0.0 : potential_larvae * settlement_probability * settlement_gate
     imm = p.IMM * imm_gate * settlement_gate
 
@@ -558,9 +593,10 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
         burden = model.burden_ha
         excess = max(burden - p.hazard_threshold_ha, 0.0)
         density_trigger = excess / (p.hazard_width_ha + excess)
-        coral_trigger = p.hazard_food_coupled ?
+        coral_trigger =
+            p.hazard_food_coupled ?
             1.0 / (1.0 + exp(-(p.hazard_coral_threshold - (F + S)) /
-                p.hazard_coral_width)) : 1.0
+                       p.hazard_coral_width)) : 1.0
         hazard = p.hazard_max * density_trigger * coral_trigger
         hazard_survival = exp(-hazard)
         model.last_burden_ha = burden
@@ -590,7 +626,8 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
     end
     model.last_collapse_removed_ha = 0.0
     if p.outbreak_collapse
-        model.outbreak_clock = N_next[3] >= p.collapse_threshold_ha ?
+        model.outbreak_clock =
+            N_next[3] >= p.collapse_threshold_ha ?
             model.outbreak_clock + 1 : 0
         if model.outbreak_clock >= p.collapse_duration_years
             # Rescale the dieback classes to the background density, keeping
@@ -610,8 +647,11 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
     end
     model.N .= N_next
     if p.size_weighted_fecundity
-        growth = p.size_growth_max * (p.size_growth_food_mediated ?
-            clamp((F + S) / p.size_growth_cover, 0.0, 1.0) : 1.0)
+        growth =
+            p.size_growth_max * (
+                p.size_growth_food_mediated ?
+                clamp((F + S) / p.size_growth_cover, 0.0, 1.0) : 1.0
+            )
         model.last_small_adult_growth = growth * small_adults * adult_survival_factor
         model.large_adults = min(N_next[3],
             large_adults * adult_survival_factor + model.last_small_adult_growth)
@@ -639,8 +679,9 @@ function cots_timestep!(model::COTSHuman, F::Float64, S::Float64;
         # Adults are per ha of site area; prey cover is a fraction of habitable
         # area, so the grazed area is divided by the site's habitable area.
         demand = N[3] * p.consumption_m2_per_adult_year /
-            (10_000.0 * habitable_fraction)
-        share = p.prey_switching ?
+                 (10_000.0 * habitable_fraction)
+        share =
+            p.prey_switching ?
             1.0 / (1.0 + exp(-p.switch_steepness * (F - p.switch_midpoint))) : 1.0
         model.last_preferred_diet_share = share
         Cons_F = min(share * demand, F)
@@ -664,7 +705,8 @@ function disperse_cots_larvae!(
         throw(DimensionMismatch(string(:source_survival_length_must_match_locations)))
     separated = _uses_separated_recruitment(cots_models)
     local_recruits = [cots_models[loc].N[1] for loc in 1:n_locs]
-    source_production = separated ?
+    source_production =
+        separated ?
         [model.last_local_fecundity for model in cots_models] : local_recruits
 
     for sink in 1:n_locs
@@ -674,7 +716,8 @@ function disperse_cots_larvae!(
             src = SparseArrays.rowvals(conn)[k]
             !separated && src == sink && continue
             p = SparseArrays.nonzeros(conn)[k]
-            survival = isnothing(source_survival) ? 1.0 : max(0.0, Float64(source_survival[src]))
+            survival =
+                isnothing(source_survival) ? 1.0 : max(0.0, Float64(source_survival[src]))
             val = source_production[src] * survival * p * immigration_scalar
             val = isnan(val) || isinf(val) ? 0.0 : val
             if separated && src == sink
@@ -684,9 +727,10 @@ function disperse_cots_larvae!(
             end
         end
         if separated
-            settlement = clamp(
-                cots_models[sink].params.settlement_probability, 0.0, 1.0
-            ) * cots_models[sink].last_settlement_gate
+            settlement =
+                clamp(
+                    cots_models[sink].params.settlement_probability, 0.0, 1.0
+                ) * cots_models[sink].last_settlement_gate
             local_retention = local_pelagic * settlement
             immigration = internal_pelagic * settlement
             cots_models[sink].N[1] = max(
@@ -749,7 +793,8 @@ function disperse_cots_larvae_by_reef!(
     reef_sources = zeros(Float64, n_reefs)
     for loc in 1:n_locs
         reef = Int(site_to_reef[loc])
-        survival = isnothing(source_survival) ? 1.0 : max(0.0, Float64(source_survival[reef]))
+        survival =
+            isnothing(source_survival) ? 1.0 : max(0.0, Float64(source_survival[reef]))
         sites_per_reef[reef] += 1
         production = separated ? cots_models[loc].last_local_fecundity : local_recruits[loc]
         reef_sources[reef] += production * survival
@@ -763,16 +808,18 @@ function disperse_cots_larvae_by_reef!(
         for source_reef in 1:n_reefs
             source_total = reef_sources[source_reef]
             if !separated && source_reef == sink_reef
-                survival = isnothing(source_survival) ? 1.0 : max(0.0, Float64(source_survival[source_reef]))
+                survival =
+                    isnothing(source_survival) ? 1.0 :
+                    max(0.0, Float64(source_survival[source_reef]))
                 source_total -= local_recruits[sink] * survival
             end
             val = if separated
                 source_density = source_total / sites_per_reef[source_reef]
                 source_density * areas[source_reef] / areas[sink_reef] *
-                    Float64(reef_conn[source_reef, sink_reef]) * immigration_scalar
+                Float64(reef_conn[source_reef, sink_reef]) * immigration_scalar
             else
                 source_total * Float64(reef_conn[source_reef, sink_reef]) /
-                    sites_per_reef[sink_reef] * immigration_scalar
+                sites_per_reef[sink_reef] * immigration_scalar
             end
             val = isnan(val) || isinf(val) ? 0.0 : val
             if separated && source_reef == sink_reef
@@ -782,9 +829,10 @@ function disperse_cots_larvae_by_reef!(
             end
         end
         if separated
-            settlement = clamp(
-                cots_models[sink].params.settlement_probability, 0.0, 1.0
-            ) * cots_models[sink].last_settlement_gate
+            settlement =
+                clamp(
+                    cots_models[sink].params.settlement_probability, 0.0, 1.0
+                ) * cots_models[sink].last_settlement_gate
             local_retention = local_pelagic * settlement
             immigration = internal_pelagic * settlement
             cots_models[sink].N[1] = max(
@@ -827,7 +875,8 @@ function init_cots_populations(
 
     return [
         COTSHuman(
-            loc in seeded_locs ? MVector{3,Float64}(0.02, 0.02, init_density) : MVector{3,Float64}(0.0, 0.0, 0.0),
+            loc in seeded_locs ? MVector{3,Float64}(0.02, 0.02, init_density) :
+            MVector{3,Float64}(0.0, 0.0, 0.0),
             0.8,
             params
         ) for loc in 1:n_locs
@@ -846,7 +895,11 @@ function init_cots_from_spatial(
         p = Float64(probabilities[loc])
         N_init = if p > 0.1
             scale = min(p / 0.5, 1.0)
-            MVector{3,Float64}(0.6 * scale * initial_multiplier, 0.3 * scale * initial_multiplier, 0.1 * scale * initial_multiplier)
+            MVector{3,Float64}(
+                0.6 * scale * initial_multiplier,
+                0.3 * scale * initial_multiplier,
+                0.1 * scale * initial_multiplier
+            )
         else
             MVector{3,Float64}(0.0, 0.0, 0.0)
         end
@@ -960,7 +1013,9 @@ function forced_grazing!(
     return consumed_F, consumed_S
 end
 
-function inject_upstream_pulse!(cots_models::COTSState, pulse_locs::Set{Int}; pulse_val::Float64=2.0)::Nothing
+function inject_upstream_pulse!(
+    cots_models::COTSState, pulse_locs::Set{Int}; pulse_val::Float64=2.0
+)::Nothing
     for loc in pulse_locs
         if loc <= length(cots_models)
             added = max(0.0, pulse_val) * cots_models[loc].last_settlement_gate
@@ -974,7 +1029,9 @@ function inject_upstream_pulse!(cots_models::COTSState, pulse_locs::Set{Int}; pu
     return nothing
 end
 
-function inject_upstream_pulse!(cots_models::COTSState, pulse_locs::Set{Int}, pulse_vals::AbstractVector{Float64})::Nothing
+function inject_upstream_pulse!(
+    cots_models::COTSState, pulse_locs::Set{Int}, pulse_vals::AbstractVector{Float64}
+)::Nothing
     for loc in pulse_locs
         if loc <= length(cots_models) && loc <= length(pulse_vals)
             added = max(0.0, pulse_vals[loc]) * cots_models[loc].last_settlement_gate
@@ -988,7 +1045,9 @@ function inject_upstream_pulse!(cots_models::COTSState, pulse_locs::Set{Int}, pu
     return nothing
 end
 
-function inject_upstream_pulse!(cots_models::COTSState, pulse_vals::AbstractVector{<:Real})::Nothing
+function inject_upstream_pulse!(
+    cots_models::COTSState, pulse_vals::AbstractVector{<:Real}
+)::Nothing
     length(pulse_vals) == length(cots_models) ||
         throw(DimensionMismatch(string(:pulse_values_length_must_match_locations)))
     for loc in eachindex(cots_models)
@@ -1011,7 +1070,9 @@ are never removed. Adult age classes and `large_adults` are scaled by the same
 surviving adult fraction so the adult sub-state stays consistent. Nothing in the
 model calls this; the caller chooses when in the annual step it applies.
 """
-function apply_removals!(model::COTSHuman, juveniles_ha::Real, adults_ha::Real)::Tuple{Float64,Float64}
+function apply_removals!(
+    model::COTSHuman, juveniles_ha::Real, adults_ha::Real
+)::Tuple{Float64,Float64}
     for request in (juveniles_ha, adults_ha)
         isfinite(request) && request >= 0.0 ||
             throw(ArgumentError(string(:removal_requests_must_be_finite_and_nonnegative)))
@@ -1033,8 +1094,10 @@ function apply_removals!(cots_models::COTSState, juveniles_ha::AbstractVector{<:
     adults_ha::AbstractVector{<:Real})::Tuple{Vector{Float64},Vector{Float64}}
     length(juveniles_ha) == length(adults_ha) == length(cots_models) ||
         throw(DimensionMismatch(string(:removal_vectors_must_match_locations)))
-    removed = [apply_removals!(cots_models[loc], juveniles_ha[loc], adults_ha[loc])
-               for loc in eachindex(cots_models)]
+    removed = [
+        apply_removals!(cots_models[loc], juveniles_ha[loc], adults_ha[loc])
+        for loc in eachindex(cots_models)
+    ]
     return first.(removed), last.(removed)
 end
 
@@ -1126,9 +1189,10 @@ function apply_external_larval_supply!(
     for loc in eachindex(cots_models)
         potential = max(0.0, Float64(potential_supply[loc]))
         pelagic = max(0.0, Float64(pelagic_supply[loc]))
-        settlement = clamp(
-            cots_models[loc].params.settlement_probability, 0.0, 1.0
-        ) * cots_models[loc].last_settlement_gate
+        settlement =
+            clamp(
+                cots_models[loc].params.settlement_probability, 0.0, 1.0
+            ) * cots_models[loc].last_settlement_gate
         added = pelagic * settlement
         cots_models[loc].N[1] += added
         cots_models[loc].last_external_potential += potential
@@ -1149,24 +1213,61 @@ function initialize_cots(
     initial_multiplier::Float64=1.5,
     rng=Random.GLOBAL_RNG
 )::COTSState
-    !enabled && return [COTSHuman(MVector{3,Float64}(0.0, 0.0, 0.0), 0.8, params) for _ in 1:n_locs]
-    !isnothing(spatial_initial_density) && return init_cots_from_spatial(n_locs, params, spatial_initial_density; initial_multiplier=initial_multiplier)
-    return init_cots_populations(n_locs, params; seed_locs=seed_locs, init_density=init_density, rng=rng)
+    !enabled &&
+        return [COTSHuman(MVector{3,Float64}(0.0, 0.0, 0.0), 0.8, params) for _ in 1:n_locs]
+    !isnothing(spatial_initial_density) && return init_cots_from_spatial(
+        n_locs, params, spatial_initial_density; initial_multiplier=initial_multiplier
+    )
+    return init_cots_populations(
+        n_locs, params; seed_locs=seed_locs, init_density=init_density, rng=rng
+    )
 end
 
-apply_predation!(coral_cover::AbstractArray{Float64,3}, cots_state::COTSState, prey_map::COTSPreyMap; habitable_fraction=nothing)::Nothing =
-    cots_mortality!(coral_cover, cots_state, prey_map; habitable_fraction=habitable_fraction)
+apply_predation!(
+    coral_cover::AbstractArray{Float64,3},
+    cots_state::COTSState,
+    prey_map::COTSPreyMap;
+    habitable_fraction=nothing
+)::Nothing =
+    cots_mortality!(
+        coral_cover, cots_state, prey_map; habitable_fraction=habitable_fraction
+    )
 
-disperse_larvae!(cots_state::COTSState, conn::SparseMatrixCSC{Float64,Int64}; scalar::Float64=1.0, source_survival=nothing)::Nothing =
-    disperse_cots_larvae!(cots_state, conn; immigration_scalar=scalar, source_survival=source_survival)
+disperse_larvae!(
+    cots_state::COTSState,
+    conn::SparseMatrixCSC{Float64,Int64};
+    scalar::Float64=1.0,
+    source_survival=nothing
+)::Nothing =
+    disperse_cots_larvae!(
+        cots_state, conn; immigration_scalar=scalar, source_survival=source_survival
+    )
 
-disperse_larvae_by_reef!(cots_state::COTSState, reef_conn::AbstractMatrix, site_to_reef::AbstractVector{<:Integer}; scalar::Float64=1.0, source_survival=nothing, reef_areas=nothing)::Nothing =
-    disperse_cots_larvae_by_reef!(cots_state, reef_conn, site_to_reef; immigration_scalar=scalar, source_survival=source_survival, reef_areas=reef_areas)
+disperse_larvae_by_reef!(
+    cots_state::COTSState,
+    reef_conn::AbstractMatrix,
+    site_to_reef::AbstractVector{<:Integer};
+    scalar::Float64=1.0,
+    source_survival=nothing,
+    reef_areas=nothing
+)::Nothing =
+    disperse_cots_larvae_by_reef!(
+        cots_state,
+        reef_conn,
+        site_to_reef;
+        immigration_scalar=scalar,
+        source_survival=source_survival,
+        reef_areas=reef_areas
+    )
 
-apply_external_supply!(cots_state::COTSState, pulse_locs::Set{Int}; pulse_val::Float64=2.0)::Nothing =
+apply_external_supply!(
+    cots_state::COTSState, pulse_locs::Set{Int}; pulse_val::Float64=2.0
+)::Nothing =
     inject_upstream_pulse!(cots_state, pulse_locs; pulse_val=pulse_val)
 
-apply_external_supply!(cots_state::COTSState, pulse_locs::Set{Int}, pulse_vals::AbstractVector{Float64})::Nothing =
+apply_external_supply!(
+    cots_state::COTSState, pulse_locs::Set{Int}, pulse_vals::AbstractVector{Float64}
+)::Nothing =
     inject_upstream_pulse!(cots_state, pulse_locs, pulse_vals)
 
 apply_external_supply!(cots_state::COTSState, pulse_vals::AbstractVector{<:Real})::Nothing =

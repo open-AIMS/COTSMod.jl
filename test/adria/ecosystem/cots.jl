@@ -6,7 +6,7 @@ using COTSMod
     cots_names = [s.name for s in Ext.COTS_PARAM_SPECS]
 
     @testset "COTS parameters" begin
-        @test length(cots_names) == 42
+        @test length(cots_names) == 41
         @test !(:cots_on in cots_names)
         @test allunique(cots_names)
         @test all(startswith("cots_"), string.(cots_names))

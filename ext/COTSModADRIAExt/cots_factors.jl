@@ -3,8 +3,8 @@
 
 Declare a continuous COTS factor as a `ParamSpec` (constant at its default unless made
 otherwise, with its full range in `dist_params`); `spec_rows` maps it to a table row.
-Siblings `_cots_switch`, `_cots_levels`, `_cots_ordered` and `_cots_discrete` do the same
-for on/off switches, categorical levels, ordered integers and uniform integers.
+Siblings `_cots_switch`, `_cots_levels` and `_cots_ordered` do the same
+for on/off switches, categorical levels and ordered integers.
 """
 _cots_real(name, val, (lo, hi), label, description) = ParamSpec(
     name, val, (lo, hi); kind=:real, dist=:triang, dist_params=[lo, hi, val],
@@ -20,10 +20,6 @@ _cots_levels(name, val, levels, label, description) = ParamSpec(
 _cots_ordered(name, val, (lo, hi, step), label, description) = ParamSpec(
     name, val, (lo, hi); kind=:integer, dist=:discrete_ordered,
     dist_params=[lo, hi, step], label=label, description=description
-)
-_cots_discrete(name, val, (lo, hi), label, description) = ParamSpec(
-    name, val, (lo, hi); kind=:integer, dist=:discrete_uniform, dist_params=[lo, hi],
-    label=label, description=description
 )
 
 """
@@ -179,10 +175,8 @@ const COTS_PARAM_SPECS = ParamSpec[
     _cots_levels(:cots_larval_conn_mode, 0, [0, 1, 2],
         "Larval Connectivity Mode",
         "COTS larval connectivity: 0 = mean, 1 = annual matrices in " *
-        "turn, 2 = an annual matrix drawn each year."),
-    _cots_discrete(:cots_larval_conn_seed, 0, (0, 1.0e9),
-        "Larval Connectivity Seed",
-        "Seed of the annual-matrix draws in mode 2."),
+        "turn, 2 = an annual matrix drawn each year from the scenario's random " *
+        "numbers."),
     _cots_real(:cots_external_outbreak_production, 0.0, (0.0, 50000.0),
         "External Outbreak Production",
         "Larval production of outbreaks outside the domain, scaling the " *
