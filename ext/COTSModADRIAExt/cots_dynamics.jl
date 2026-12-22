@@ -387,7 +387,9 @@ end
     )::Int
 
 Index of the annual reef matrix used at `timestep`: in turn (`mode` 1) or drawn (`mode` 2)
-from the keyed uniform `(timestep, 0, CONN_DRAW)` of the submodel's `streams`. The draw is a
+from the keyed uniform `(timestep, 0, CONN_DRAW)` of the submodel's `streams`. (`cots_step!`
+passes `tstep - 1` as `timestep`, which is at least 1 because ADRIA steps from timestep 2.)
+The draw is a
 function of the scenario `rng_seed` and `timestep` alone: it does not depend on other random
 numbers, on the order of hooks or on the Julia version, and a counterfactual and its
 intervention scenarios (same `rng_seed`) draw the same sequence.
