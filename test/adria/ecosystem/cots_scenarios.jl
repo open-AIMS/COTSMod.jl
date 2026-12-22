@@ -92,14 +92,12 @@ end
         pkg_scens.cots_separated_recruitment[2:5] .= 1
         pkg_scens.cots_larval_fecundity[2:5] .= 20.0
         pkg_scens.cots_larval_conn_mode[2] = 2
-        pkg_scens.cots_larval_conn_seed[2] = 20260930
         pkg_scens.cots_external_outbreak_production[2] = 1000.0
         # Remaining dispersal paths, all with separated recruitment: the mean reef
         # connectivity (3), annual matrices in turn (4), and drawn matrices without
         # outside outbreak supply (5)
         pkg_scens.cots_larval_conn_mode[4] = 1
         pkg_scens.cots_larval_conn_mode[5] = 2
-        pkg_scens.cots_larval_conn_seed[5] = 20260930
         pkg_rs = with_temp_output_dir(() -> ADRIA.run_scenarios(pkg_dom, pkg_scens, "45"))
 
         pop = pkg_rs.logs.cots.pop
