@@ -23,5 +23,5 @@ include(joinpath("io", "cots_test_package.jl"))
     include(joinpath("io", "cots_inputs.jl"))
     include(joinpath("ecosystem", "cots_scenarios.jl"))
     include("submodels_cots.jl")
-    include(joinpath("ecosystem", "cots_regression.jl"))
+    include(joinpath("ecosystem", "cots_properties.jl"))
 end
