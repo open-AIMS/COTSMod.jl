@@ -129,11 +129,11 @@ end
     end
 
     @testset "ensemble mean cover loss with COTS is in its expected range" begin
-        # Tolerance-based check of the strength of the COTS effect, on 16 paired scenarios of
-        # the data package domain. The ratio of total cover with COTS to without it is about
-        # 0.45 (standard error of the ensemble mean about 0.02, individual ratios 0.25-0.59
-        # across several sample seeds). The bands are wide enough to hold for any random
-        # streams, and narrow enough to catch a real change in the COTS dynamics.
+        # Tolerance-based check of the strength of the COTS effect, on 16 paired scenarios
+        # of the data package domain. The ratio of total cover with COTS to without it is
+        # about 0.45 (standard error of the ensemble mean about 0.02, individual ratios
+        # 0.25-0.59 across several sample seeds). The bands are wide enough to hold for any
+        # random streams, and narrow enough to catch a real change in the COTS dynamics.
         pkg_path = make_cots_test_package(joinpath(mktempdir(), "Test_domain"))
         pkg_dom_off = ADRIA.load_domain(pkg_path, "45")
         pkg_dom = load_cots_domain(pkg_path, "45")
