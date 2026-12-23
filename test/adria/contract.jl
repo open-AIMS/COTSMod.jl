@@ -36,9 +36,9 @@ end
         params = merge(
             defaults,
             (
-                cots_separated_recruitment=1,
-                cots_larval_conn_mode=2,
-                cots_larval_fecundity=20.0
+                cots_separated_recruitment=1.0,
+                cots_larval_conn_mode=2.0,
+                cots_external_outbreak_production=1000.0
             )
         )
 
